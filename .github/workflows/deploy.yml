@@ -1,5 +1,8 @@
 name: Deploy VoiceBloom to GitHub Pages
 
+# If deployment fails after artifact upload, start a new run instead of
+# re-running only the failed deploy job; each run must have one Pages artifact.
+
 on:
   push:
     branches: [main]
