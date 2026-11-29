@@ -37,7 +37,7 @@ export function requestFaceLandmarks(image: HTMLImageElement, onReady: () => voi
   const cached = landmarkCache.get(image);
   if (cached) return cached;
   const callbacks = listeners.get(image) || [];
-  callbacks.push(onReady);
+  if (callbacks.length === 0) callbacks.push(onReady);
   listeners.set(image, callbacks);
   if (!pending.has(image)) {
     pending.add(image);
