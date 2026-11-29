@@ -40,6 +40,11 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const charactersRef = useRef<Character[]>([]);
+  const videoUrlRef = useRef('');
+  const uploadedAudioUrlRef = useRef('');
   const [characters, setCharacters] = useState<Character[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [audioUrl, setAudioUrl] = useState(generatedAudioUrl || '');
@@ -51,6 +56,8 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [hint, setHint] = useState('Tải ảnh lên, thêm âm thanh, sau đó căn chỉnh miệng và mắt trên khuôn mặt.');
 
   const selected = characters.find((item) => item.id === selectedId) || characters[0];
+  charactersRef.current = characters;
+  videoUrlRef.current = videoUrl;
 
   useEffect(() => {
     if (generatedAudioUrl) {
@@ -60,8 +67,10 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   }, [generatedAudioUrl]);
 
   useEffect(() => () => {
-    characters.forEach((character) => URL.revokeObjectURL(character.imageUrl));
-    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    charactersRef.current.forEach((character) => URL.revokeObjectURL(character.imageUrl));
+    imageCacheRef.current.clear();
+    if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    if (uploadedAudioUrlRef.current) URL.revokeObjectURL(uploadedAudioUrlRef.current);
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
     audioContextRef.current?.close();
   }, []);
@@ -73,11 +82,9 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const addImages = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith('image/'));
     if (!files.length) return;
-    setCharacters((items) => {
-      const additions = files.map((file, index) => makeCharacter(file, items.length + index));
-      if (!selectedId) setSelectedId(additions[0].id);
-      return [...items, ...additions];
-    });
+    const additions = files.map((file, index) => makeCharacter(file, characters.length + index));
+    setCharacters((items) => [...items, ...additions]);
+    if (!selectedId && additions[0]) setSelectedId(additions[0].id);
     setError('');
     event.target.value = '';
   };
@@ -95,8 +102,10 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const chooseAudio = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (audioUrl && audioUrl.startsWith('blob:') && audioUrl !== generatedAudioUrl) URL.revokeObjectURL(audioUrl);
-    setAudioUrl(URL.createObjectURL(file));
+    if (uploadedAudioUrlRef.current) URL.revokeObjectURL(uploadedAudioUrlRef.current);
+    const nextAudioUrl = URL.createObjectURL(file);
+    uploadedAudioUrlRef.current = nextAudioUrl;
+    setAudioUrl(nextAudioUrl);
     setAudioName(file.name);
     setVideoUrl((old) => { if (old) URL.revokeObjectURL(old); return ''; });
     event.target.value = '';
@@ -123,12 +132,15 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
       return;
     }
 
-    const image = new Image();
-    image.src = character.imageUrl;
-    if (!image.complete || !image.naturalWidth) {
+    let image = imageCacheRef.current.get(character.imageUrl);
+    if (!image) {
+      image = new Image();
+      imageCacheRef.current.set(character.imageUrl, image);
       image.onload = () => drawFrame(time);
+      image.src = character.imageUrl;
       return;
     }
+    if (!image.complete || !image.naturalWidth) return;
 
     const scale = Math.max(width / image.width, height / image.height);
     const drawWidth = image.width * scale;
@@ -196,9 +208,12 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
       const source = context.createMediaElementSource(audio);
       source.connect(analyser);
       analyser.connect(context.destination);
+      const destination = context.createMediaStreamDestination();
+      analyser.connect(destination);
       audioContextRef.current = context;
       analyserRef.current = analyser;
       audioSourceRef.current = source;
+      audioDestinationRef.current = destination;
     }
     if (audioContextRef.current.state === 'suspended') await audioContextRef.current.resume();
   };
@@ -233,8 +248,8 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
       audio.pause();
       audio.currentTime = 0;
       const videoStream = canvas.captureStream(24);
-      const audioStream = (audio as HTMLAudioElement & { captureStream?: () => MediaStream }).captureStream?.();
-      if (!audioStream?.getAudioTracks().length) throw new Error('Trình duyệt không hỗ trợ thu âm thanh vào video.');
+      const audioStream = audioDestinationRef.current?.stream;
+      if (!audioStream?.getAudioTracks().length) throw new Error('Không tạo được luồng âm thanh. Hãy tải lại trang và thử bằng Chrome hoặc Edge mới nhất.');
       audioStream.getAudioTracks().forEach((track) => videoStream.addTrack(track));
       const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
         .find((type) => MediaRecorder.isTypeSupported(type));
