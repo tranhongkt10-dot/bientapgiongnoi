@@ -353,7 +353,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
               className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-pink-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-md shadow-rose-500/20 transition hover:opacity-95"
             >
               <Download className="h-3.5 w-3.5" />
-              Tải File WAV
+              Tải File MP3
             </button>
           </div>
         </div>
