@@ -157,7 +157,7 @@ export default function App() {
           byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
         const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/wav' });
+        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
         const audioUrl = URL.createObjectURL(blob);
 
         setCurrentAudioUrl(audioUrl);
@@ -266,7 +266,7 @@ export default function App() {
           byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
         const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/wav' });
+        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
         const audioUrl = URL.createObjectURL(blob);
 
         setCurrentAudioUrl(audioUrl);
