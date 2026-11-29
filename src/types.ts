@@ -7,7 +7,7 @@ export type FilterRole = 'all' | 'mc' | 'editor' | 'storyteller' | 'narrator' | 
 
 export interface VoiceOption {
   id: string;
-  voiceName: string; // Prebuilt Gemini voice (Kore, Fenrir, Puck, Charon, Zephyr)
+  voiceName: string; // Legacy profile identifier; Edge TTS selects Vietnamese voice by gender
   name: string; // Vietnamese persona name
   gender: 'female' | 'male';
   isChild?: boolean; // True for children/kids voices
