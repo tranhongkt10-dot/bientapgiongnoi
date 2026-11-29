@@ -303,7 +303,7 @@ export default function App() {
         throw new Error(data.error || 'Không thể tạo âm thanh đối thoại');
       }
     } catch (err: any) {
-      setError(err?.message || 'Không kết nối được máy chủ tạo giọng. Hãy kiểm tra địa chỉ API và API key.');
+      setError(err?.message || 'Không kết nối được máy chủ Edge TTS. Hãy kiểm tra kết nối mạng và thử lại.');
       setCurrentAudioUrl(null);
       setCurrentSnippet(preview);
       setCurrentVoiceName(compositeName);
