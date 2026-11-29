@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
 import { EdgeTTS } from 'node-edge-tts';
 
 dotenv.config();
@@ -65,19 +64,6 @@ app.use(express.json({ limit: '15mb' }));
 const PREVIEW_CACHE_DIR = path.resolve(__dirname, 'preview_cache');
 if (!fs.existsSync(PREVIEW_CACHE_DIR)) {
   fs.mkdirSync(PREVIEW_CACHE_DIR, { recursive: true });
-}
-
-// Create the Gemini client lazily so the health endpoint can start even
-// before the owner adds GEMINI_API_KEY in the Render dashboard.
-function getAI() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error('GEMINI_API_KEY chưa được cấu hình trên máy chủ.');
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: { 'User-Agent': 'voicebloom-api' },
-    },
-  });
 }
 
 // Helper to generate a clean, harmonic fallback WAV buffer (24kHz Mono 16-bit PCM)
@@ -233,65 +219,37 @@ app.post('/api/voice-preview', async (req, res) => {
   }
 });
 
+// Local text helpers: no Gemini API, key, or paid external LLM is used.
 app.post('/api/enhance-text', async (req, res) => {
-  const { action, text = '', theme } = req.body;
+  const { action, text = '', theme } = req.body || {};
+  const original = String(text || '').trim();
 
-  try {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error('GEMINI_API_KEY is missing.');
+  if (action === 'add-vocal-bursts') {
+    if (!original) {
+      return res.json({ result: 'Này con yêu ơi <breath>, mẹ yêu con nhất trên đời. <sigh>', fromFallback: true });
     }
-
-    let prompt = '';
-    if (action === 'add-vocal-bursts') {
-      prompt = `Take this text and subtly enhance it with Gemini 3.8 Flash TTS vocal burst tags like <laugh>, <gasp>, <breath>, <sigh>, |mhm|, |yeah| to make it sound deeply realistic, emotive, and human. Keep the original language (e.g. Vietnamese if input is Vietnamese). Return ONLY the enhanced text, nothing else.
-Input text: "${text}"`;
-    } else if (action === 'generate-poem') {
-      prompt = `Write a short, heart-melting 2 to 4-sentence poetic message or lullaby on the theme of "${theme || 'mẹ yêu con, tình mẫu tử thiết tha'}". Use natural emotional phrasing suitable for high quality text-to-speech reading. Include 1 or 2 subtle vocal tags like <breath> or <sigh> if appropriate. Language: Vietnamese. Return ONLY the text, nothing else.`;
-    } else {
-      prompt = `Polish and improve this text for expressive Text-to-Speech narration with warm emotional delivery. Return ONLY the improved text:\n"${text}"`;
+    let enhanced = original;
+    if (!/<(?:breath|sigh|laugh|gasp)>|\|[^|]+\|/i.test(enhanced)) {
+      if (enhanced.includes(',')) enhanced = enhanced.replace(',', ', <breath>');
+      else if (enhanced.includes('.')) enhanced = enhanced.replace('.', '. <breath>');
+      else enhanced += ' <breath>';
     }
-
-    const response = await getAI().models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-    });
-
-    const output = response.text?.trim() || text;
-    return res.json({ result: output, fromFallback: false });
-  } catch (err: any) {
-    console.warn('Enhance text fallback activated due to:', err?.message?.slice(0, 100));
-
-    // Intelligent local fallback so the user always gets enhanced text
-    if (action === 'add-vocal-bursts') {
-      let enhanced = text.trim();
-      if (!enhanced) {
-        enhanced = 'Này con yêu ơi <breath>, mẹ yêu con nhất trên đời. <sigh>';
-      } else {
-        // Add breath at commas or periods if missing
-        if (!enhanced.includes('<breath>') && !enhanced.includes('<sigh>') && !enhanced.includes('<laugh>')) {
-          if (enhanced.includes(',')) {
-            enhanced = enhanced.replace(',', ', <breath>');
-          } else if (enhanced.includes('.')) {
-            enhanced = enhanced.replace('.', '. <breath>');
-          } else {
-            enhanced = `${enhanced} <breath>`;
-          }
-        }
-      }
-      return res.json({ result: enhanced, fromFallback: true });
-    } else if (action === 'generate-poem') {
-      const lullabies = [
-        'Này con yêu ơi con biết không, mẹ yêu con yêu con nhất trên đời. <breath> Dù mai này khôn lớn, đi đến muôn trùng phương xa, vòng tay mẹ vẫn luôn ở đây chở che cho con.',
-        'À ơi con ngủ cho ngoan, lời ru của mẹ chứa chan ân tình. <breath> Trăng khuya soi bóng thanh bình, mong con khôn lớn an lành mỗi mai. <sigh>',
-        'Con là tia nắng bình minh, sưởi ấm lòng mẹ lung linh nụ cười. <breath> Dẫu cho bão táp muôn nơi, bên con mẹ thấy một trời bình yên.',
-        'Gió mùa thu mẹ ru con ngủ, năm canh chày thức đủ vừa năm. <breath> Hỡi chàng chàng hỡi hãy yên lòng, dẫu ngàn gian khổ mẹ tròn chở che. <sigh>',
-      ];
-      const picked = lullabies[Math.floor(Math.random() * lullabies.length)];
-      return res.json({ result: picked, fromFallback: true });
-    }
-
-    return res.json({ result: text, fromFallback: true });
+    return res.json({ result: enhanced, fromFallback: true });
   }
+
+  if (action === 'generate-poem') {
+    const poems = [
+      'Này con yêu ơi, con là ánh nắng dịu dàng trong trái tim mẹ. <breath> Dù mai này con đi muôn phương, tình yêu và vòng tay mẹ vẫn luôn chở che con.',
+      'À ơi con ngủ cho ngoan, lời ru của mẹ chứa chan ân tình. <breath> Mong con khôn lớn an lành, mỗi ngày đều ngập tràn niềm vui.',
+      'Con là tia nắng bình minh, sưởi ấm lòng mẹ bằng nụ cười xinh. <breath> Dẫu ngoài kia bao điều rộng lớn, mẹ vẫn luôn ở cạnh yêu thương con.',
+      'Gió đưa nhè nhẹ lời ru, mẹ mong con ngủ giấc êm yên lành. <breath> Mai này khôn lớn trưởng thành, nhớ rằng mẹ mãi chân thành yêu con.'
+    ];
+    const seed = String(theme || original || 'tình mẫu tử');
+    const index = Array.from(seed).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % poems.length;
+    return res.json({ result: poems[index], fromFallback: true });
+  }
+
+  return res.json({ result: original, fromFallback: true });
 });
 
 // Mount Vite in development or serve static in production
