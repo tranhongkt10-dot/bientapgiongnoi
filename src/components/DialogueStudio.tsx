@@ -242,6 +242,7 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
           <h3 className="text-sm font-semibold text-slate-200">
             Thiết Lập 2 Nhân Vật Đối Thoại (Edge TTS)
           </h3>
+          <p className="mt-1 text-xs text-slate-400">Hiện chỉ có hai giọng nền tiếng Việt (một nam, một nữ). Tên vùng miền và hồ sơ nhân vật chưa đồng nghĩa với giọng địa phương hoặc giọng trẻ em tự nhiên.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
