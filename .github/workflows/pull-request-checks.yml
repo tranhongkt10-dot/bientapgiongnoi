@@ -1,0 +1,26 @@
+name: Validate VoiceBloom pull requests
+
+on:
+  pull_request:
+    branches: [main, feature/free-edge-tts]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type check
+        run: npm run lint
+      - name: Build frontend
+        run: npm run build

@@ -71,7 +71,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
     };
   }, []);
 
-  // Gemini preview failures are shown clearly; never substitute a different browser voice.
+  // Edge TTS preview failures are shown clearly; never substitute a different browser voice.
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   // Handle Play/Stop Preview
@@ -113,6 +113,8 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           voiceName: voice.voiceName,
+          gender: voice.gender,
+          isChild: voice.isChild,
           previewText: voice.sampleText,
           style: voice.sampleStyle,
           accentInstruction: voice.accentInstruction,
@@ -128,7 +130,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
         const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/wav' });
+        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
         const audioUrl = URL.createObjectURL(blob);
 
         const audio = new Audio(audioUrl);
@@ -140,7 +142,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         };
 
         audio.onerror = () => {
-          setPreviewError('Không phát được âm thanh Gemini. Hãy thử lại hoặc kiểm tra kết nối máy chủ.');
+          setPreviewError('Không phát được âm thanh nghe thử. Hãy thử lại hoặc kiểm tra kết nối máy chủ.');
           setPreviewingVoiceId(null);
           setIsLoadingPreview(false);
         };
@@ -148,13 +150,13 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         await audio.play();
         setIsLoadingPreview(false);
       } else {
-        setPreviewError(data.error || 'Gemini chưa tạo được bản nghe thử. Giọng trình duyệt không được tự động thay thế.');
+        setPreviewError(data.error || 'Chưa tạo được bản nghe thử. Giọng trình duyệt không được tự động thay thế.');
         setPreviewingVoiceId(null);
         setIsLoadingPreview(false);
       }
     } catch (err) {
-      console.warn('Gemini preview request failed:', err);
-      setPreviewError('Không kết nối được máy chủ Gemini để nghe thử. Vui lòng thử lại.');
+      console.warn('Edge TTS preview request failed:', err);
+      setPreviewError('Không kết nối được máy chủ Edge TTS để nghe thử. Vui lòng thử lại.');
       setPreviewingVoiceId(null);
       setIsLoadingPreview(false);
     }
@@ -429,7 +431,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
               onClick={() => handleEnhance('add-vocal-bursts')}
               disabled={isEnhancing || !text.trim()}
               className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-40"
-              title="Tự động thêm các thẻ thở, cười, cảm xúc của Gemini 3.8 Flash TTS"
+              title="Thêm thẻ biểu cảm bằng quy tắc cục bộ, không gọi API"
             >
               {isEnhancing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -483,7 +485,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Thẻ biểu cảm tự nhiên (Gemini 3.8 Flash TTS):
+              Thẻ biểu cảm có thể chèn vào văn bản:
             </span>
             <span className="text-[11px] text-slate-500">Bấm để chèn vào văn bản</span>
           </div>
@@ -810,14 +812,14 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 text-rose-400" />
             <h3 className="text-sm font-semibold text-slate-200">
-              Phong Thái & Cảm Xúc Diễn Đạt (Speech Metadata Style)
+              Phong Cách Gợi Ý
             </h3>
           </div>
-          <span className="text-xs text-slate-400">Định hình âm hưởng</span>
+          <span className="text-xs text-slate-400">Gợi ý nội dung</span>
         </div>
 
         <p className="text-xs text-slate-400 mb-3">
-          Gemini 3.8 Flash TTS kết hợp chuẩn xác giữa vai trò (MC, BTV, Kể chuyện, Trẻ em) và phong thái cảm xúc:
+          Edge TTS hiện dùng hai giọng tiếng Việt chuẩn (Hoài My nữ, Nam Minh nam). Nhãn vùng miền là hồ sơ gợi ý, chưa tạo được khác biệt giọng địa phương thực sự. Hồ sơ thiếu nhi chỉ điều chỉnh cao độ và tốc độ, không phải giọng trẻ em thu âm riêng.
         </p>
 
         {/* Style chips */}
@@ -877,7 +879,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           ) : (
             <>
               <Sparkles className="h-5 w-5 text-amber-200" />
-              <span>Chuyển Thành Giọng Nói (Gemini 3.8 Flash TTS)</span>
+              <span>Chuyển Thành Giọng Nói (Edge TTS miễn phí)</span>
             </>
           )}
         </button>

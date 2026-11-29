@@ -1,54 +1,38 @@
-# VoiceBloom – Biên tập giọng nói
+# VoiceBloom – Biên tập giọng nói miễn phí
 
-Ứng dụng React + Vite tạo giọng đọc đơn, hội thoại hai người, nghe thử giọng, lưu lịch sử và tải WAV. Giao diện chạy trên GitHub Pages; API Gemini chạy trên Render để khóa API không nằm trong mã nguồn trình duyệt.
+Ứng dụng React + Vite tạo giọng đọc đơn, hội thoại hai người, nghe thử giọng, lưu lịch sử và tải tệp MP3. Giao diện chạy trên GitHub Pages; API TTS chạy trên Render.
 
 ## Thành phần
-- Frontend: `https://tranhongkt10-dot.github.io/bientapgiongnoi/`
-- Backend: Express + Google GenAI SDK trên Render.
-- Gemini TTS: `gemini-3.8-flash-lite-tts` cho tác vụ giọng đơn; `gemini-3.8-flash-tts` cho hội thoại và tác vụ cần biểu cảm cao.
-- Khóa API chỉ lưu trong Environment của Render. Không đặt khóa trong biến `VITE_*`.
+- Frontend: https://tranhongkt10-dot.github.io/bientapgiongnoi/
+- Backend: Express trên Render.
+- TTS: Microsoft Edge online speech endpoint qua thư viện mã nguồn mở `node-edge-tts`; không cần API key Gemini, tài khoản Google Cloud hoặc bật thanh toán.
+- Giọng tiếng Việt hiện dùng: `vi-VN-HoaiMyNeural` (nữ) và `vi-VN-NamMinhNeural` (nam).
+- Hồ sơ MC nhí dùng giọng nam/nữ tiếng Việt với điều chỉnh cao độ và tốc độ. Đây không phải giọng trẻ em được thu âm hoặc mô hình hóa riêng; kết quả vẫn có thể nghe như người lớn.
+- Công cụ thêm thẻ biểu cảm và tạo câu ru mẫu chạy cục bộ, không gọi mô hình AI tính phí.
 
-## A. Triển khai máy chủ API trên Render
+## Lưu ý quan trọng
+Edge TTS kết nối tới dịch vụ trực tuyến không chính thức dành cho tính năng đọc của Microsoft Edge. Không có API key hay phí theo lượt gọi từ ứng dụng, nhưng Microsoft có thể thay đổi hoặc giới hạn dịch vụ; không bảo đảm hoạt động liên tục. Nội dung văn bản được gửi tới dịch vụ Microsoft để tổng hợp giọng nói. Không gửi thông tin nhạy cảm.
 
-1. Đăng nhập Render, chọn **New → Blueprint**.
-2. Kết nối repository `tranhongkt10-dot/bientapgiongnoi`.
-3. Render đọc file `render.yaml` và tạo dịch vụ `voicebloom-api`.
-4. Trong Environment của dịch vụ, thêm `GEMINI_API_KEY` với khóa Gemini API riêng của bạn.
-5. Kiểm tra `FRONTEND_ORIGIN` là `https://tranhongkt10-dot.github.io`.
-6. Chờ deploy hoàn tất, mở đường dẫn dịch vụ cộng `/health`. Kết quả mong đợi: `{"ok":true,"service":"voicebloom-api"}`.
-7. Sao chép địa chỉ gốc của dịch vụ Render, ví dụ `https://voicebloom-api.onrender.com`.
+Render Free có thể đưa máy chủ vào trạng thái ngủ; yêu cầu đầu tiên sau thời gian không hoạt động có thể chậm. Gói Render hiện tại và giới hạn của nhà cung cấp hosting vẫn áp dụng.
 
-## B. Triển khai giao diện GitHub Pages
+## Triển khai
+1. Kết nối repository `tranhongkt10-dot/bientapgiongnoi` với Render.
+2. Render dùng `render.yaml`, lệnh cài đặt và khởi chạy đã khai báo trong cấu hình.
+3. Kiểm tra API tại đường dẫn Render cộng `/health`.
+4. Trong GitHub → Settings → Secrets and variables → Actions → Variables, đặt `VITE_API_BASE_URL` bằng URL gốc của dịch vụ Render.
+5. Chờ GitHub Actions triển khai Pages thành công rồi mở URL frontend ở trên.
 
-1. Mở repository → **Settings → Secrets and variables → Actions → Variables**.
-2. Chọn **New repository variable**.
-3. Name: `VITE_API_BASE_URL`.
-4. Value: địa chỉ gốc Render, không có dấu gạch chéo cuối.
-5. Vào **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions**.
-6. Mở tab **Actions**, chọn workflow **Deploy VoiceBloom to GitHub Pages**. Đợi build và deploy thành công.
-7. Mở `https://tranhongkt10-dot.github.io/bientapgiongnoi/`.
+Không cần khai báo `GEMINI_API_KEY`, không cần Google Cloud Billing và không cần thẻ thanh toán cho chức năng TTS.
 
-## C. Kiểm tra các chức năng
-
-- Tạo một câu tiếng Việt ngắn ở chế độ một giọng.
-- Nghe thử giọng trong thư viện.
-- Tạo hội thoại có đúng hai người nói.
-- Kiểm tra tải file WAV và mở lại file đã tải.
-- Thử mở trên điện thoại.
-
-Nếu Render dùng gói miễn phí, máy chủ có thể ngủ khi không hoạt động; yêu cầu đầu tiên có thể mất thêm thời gian khởi động. Hạn mức và chi phí Gemini API tùy tài khoản Google của bạn.
+## Kiểm tra
+- Tạo giọng đơn và tải MP3.
+- Nghe thử từng hồ sơ giọng.
+- Tạo hội thoại đúng hai nhân vật, kiểm tra chuyển giọng nam/nữ.
+- Kiểm tra phát lại và tải tệp từ lịch sử.
+- Thử trên máy tính và điện thoại.
 
 ## Chạy thử trên máy tính
-
 ```bash
 npm install
-cp .env.example .env
-# Điền GEMINI_API_KEY trong .env
 npm run dev
 ```
-
-## Bảo mật
-
-- Không đưa `GEMINI_API_KEY` vào frontend, file HTML, hoặc biến `VITE_*`.
-- Không commit khóa API thật lên GitHub.
-- Nếu khóa đã bị lộ, thu hồi khóa cũ và tạo khóa mới.
