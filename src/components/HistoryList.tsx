@@ -98,8 +98,8 @@ export const HistoryList: React.FC<HistoryListProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <a
                   href={item.audioUrl}
-                  download={`voicebloom-${item.voiceName}-${item.timestamp}.wav`}
-                  title="Tải tệp WAV"
+                  download={`voicebloom-${item.voiceName}-${item.timestamp}.mp3`}
+                  title="Tải tệp MP3"
                   className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition"
                 >
                   <Download className="h-4 w-4" />
