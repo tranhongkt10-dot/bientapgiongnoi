@@ -241,11 +241,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
   };
 
-  const downloadWav = () => {
+  const downloadMp3 = () => {
     if (!audioUrl) return;
     const a = document.createElement('a');
     a.href = audioUrl;
-    a.download = `voicebloom-${voiceName.toLowerCase()}-${Date.now()}.wav`;
+    a.download = `voicebloom-${voiceName.toLowerCase()}-${Date.now()}.mp3`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -278,7 +278,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
           {isFallback
             ? 'Bản thu chưa được tạo thành tệp âm thanh. Bạn có thể nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị.'
-            : 'Chọn phong cách và bấm "Chuyển Thành Giọng Nói" để tạo bản thu bằng Gemini TTS.'}
+            : 'Chọn phong cách và bấm "Chuyển Thành Giọng Nói" để tạo bản thu bằng Edge TTS miễn phí.'}
         </p>
         {isFallback && onPlaySpeechFallback && textSnippet && (
           <button
@@ -320,7 +320,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                   Giọng {voiceName}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                  WAV 24kHz
+                  MP3
                 </span>
               </div>
               {isFallback ? (
@@ -330,7 +330,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 </p>
               ) : (
                 <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
-                  Model: Gemini 3.8 Flash TTS
+                  Model: Edge TTS tiếng Việt
                 </p>
               )}
             </div>
@@ -348,8 +348,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
               </button>
             )}
             <button
-              onClick={downloadWav}
-              title="Tải tệp âm thanh WAV về máy"
+              onClick={downloadMp3}
+              title="Tải tệp âm thanh MP3 về máy"
               className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-pink-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-md shadow-rose-500/20 transition hover:opacity-95"
             >
               <Download className="h-3.5 w-3.5" />
