@@ -113,6 +113,8 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           voiceName: voice.voiceName,
+          gender: voice.gender,
+          isChild: voice.isChild,
           previewText: voice.sampleText,
           style: voice.sampleStyle,
           accentInstruction: voice.accentInstruction,
