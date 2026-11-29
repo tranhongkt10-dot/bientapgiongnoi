@@ -141,6 +141,7 @@ export default function App() {
           text: singleText.trim(),
           voiceName: voiceObj.voiceName,
           accentInstruction: voiceObj.accentInstruction,
+          isChild: voiceObj.isChild === true || voiceObj.role === 'kids',
           style: stylePrompt,
         }),
       });
@@ -249,6 +250,7 @@ export default function App() {
               style: line.style,
               voiceName: vObj?.voiceName || 'Kore',
               accentInstruction: vObj?.accentInstruction,
+              isChild: vObj?.isChild === true || vObj?.role === 'kids',
             };
           }),
         }),
