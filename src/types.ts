@@ -1,8 +1,8 @@
 export type VoiceCategory = 'all' | 'maternal' | 'youth' | 'deep' | 'narrator' | 'mc' | 'editor' | 'storyteller';
 export type VoiceRole = 'all' | 'mc' | 'editor' | 'storyteller' | 'narrator' | 'maternal' | 'kids';
-export type Region = 'hanoi' | 'saigon' | 'hue' | 'nghean' | 'hatinh' | 'mientay';
-export type FilterRegion = 'all' | Region;
-export type FilterGender = 'all' | 'female' | 'male' | 'kids';
+export type Region = 'hanoi' | 'saigon' | 'hue' | 'nghean' | 'hatinh' | 'mientay' | 'dongnambo';
+export type FilterRegion = 'all' | 'nambo' | Region;
+export type FilterGender = 'all' | 'female' | 'male' | 'kids' | 'kids-boy' | 'kids-girl';
 export type FilterRole = 'all' | 'mc' | 'editor' | 'storyteller' | 'narrator' | 'maternal' | 'kids';
 
 export interface VoiceOption {
