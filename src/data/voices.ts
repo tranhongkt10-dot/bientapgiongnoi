@@ -155,7 +155,7 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
   // MC TRẺ EM / NHÍ
   {
     id: 'mc_nhi_bong',
-    voiceName: 'Puck',
+    voiceName: 'Kore',
     name: 'Bé Bông (MC Nhí)',
     gender: 'female',
     isChild: true,
@@ -193,7 +193,7 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
   },
   {
     id: 'mc_nhi_mamnho',
-    voiceName: 'Puck',
+    voiceName: 'Kore',
     name: 'Bé Mầm Nhỏ (MC Nhí)',
     gender: 'female',
     isChild: true,
@@ -384,7 +384,7 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
   },
   {
     id: 'btv_nhi_miu',
-    voiceName: 'Puck',
+    voiceName: 'Kore',
     name: 'Bé Miu (BTV Nhí)',
     gender: 'female',
     isChild: true,
@@ -594,7 +594,7 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
   },
   {
     id: 'kc_be_thocon',
-    voiceName: 'Puck',
+    voiceName: 'Kore',
     name: 'Bé Thỏ Con (Xứ Thần Tiên)',
     gender: 'female',
     isChild: true,
@@ -785,7 +785,7 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
   },
   {
     id: 'dc_be_susu',
-    voiceName: 'Puck',
+    voiceName: 'Kore',
     name: 'Bé Su Su (Thế Giới Tuổi Thơ)',
     gender: 'female',
     isChild: true,
