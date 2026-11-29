@@ -56,7 +56,6 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
   // Voice Preview Audition State
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-  const [isUsingFallback, setIsUsingFallback] = useState(false);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Stop preview on unmount
@@ -72,79 +71,8 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
     };
   }, []);
 
-  // Browser SpeechSynthesis Fallback if API preview quota is exhausted
-  const playSpeechSynthesisFallback = (voice: VoiceOption) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setPreviewingVoiceId(null);
-      setIsLoadingPreview(false);
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(voice.sampleText);
-
-    // Pick best Vietnamese voice in browser if present
-    const browserVoices = window.speechSynthesis.getVoices();
-    const viVoice = browserVoices.find(
-      (v) =>
-        v.lang.toLowerCase().includes('vi') ||
-        v.name.toLowerCase().includes('vietnam') ||
-        v.name.toLowerCase().includes('vietnamese')
-    );
-    if (viVoice) {
-      utterance.voice = viVoice;
-    }
-    utterance.lang = 'vi-VN';
-
-    // Tone shaping based on persona, child/adult, and region
-    if (voice.isChild || voice.role === 'kids' || voice.category === 'youth') {
-      utterance.pitch = 1.45;
-      utterance.rate = 1.08;
-    } else if (voice.role === 'mc') {
-      utterance.pitch = voice.gender === 'female' ? 1.15 : 1.0;
-      utterance.rate = 1.08;
-    } else if (voice.role === 'editor') {
-      utterance.pitch = voice.gender === 'female' ? 1.05 : 0.9;
-      utterance.rate = 1.02;
-    } else if (voice.role === 'storyteller') {
-      utterance.pitch = voice.gender === 'female' ? 1.08 : 0.82;
-      utterance.rate = 0.9;
-    } else if (voice.region === 'mientay') {
-      utterance.pitch = voice.gender === 'female' ? 1.15 : 0.95;
-      utterance.rate = 1.02;
-    } else if (voice.region === 'nghean' || voice.region === 'hatinh') {
-      utterance.pitch = voice.gender === 'female' ? 1.02 : 0.82;
-      utterance.rate = 0.94;
-    } else if (voice.gender === 'male' && voice.category === 'deep') {
-      utterance.pitch = 0.8;
-      utterance.rate = 0.95;
-    } else if (voice.gender === 'male') {
-      utterance.pitch = 0.9;
-      utterance.rate = 1.0;
-    } else if (voice.region === 'hue') {
-      utterance.pitch = 1.08;
-      utterance.rate = 0.92;
-    } else {
-      utterance.pitch = 1.1;
-      utterance.rate = 1.0;
-    }
-
-    setPreviewingVoiceId(voice.id);
-    setIsLoadingPreview(false);
-    setIsUsingFallback(true);
-
-    utterance.onend = () => {
-      setPreviewingVoiceId(null);
-      setIsUsingFallback(false);
-    };
-
-    utterance.onerror = () => {
-      setPreviewingVoiceId(null);
-      setIsUsingFallback(false);
-    };
-
-    window.speechSynthesis.speak(utterance);
-  };
+  // Gemini preview failures are shown clearly; never substitute a different browser voice.
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   // Handle Play/Stop Preview
   const handleTogglePreview = async (
@@ -176,9 +104,9 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
       window.speechSynthesis.cancel();
     }
 
+    setPreviewError(null);
     setPreviewingVoiceId(voice.id);
     setIsLoadingPreview(true);
-    setIsUsingFallback(false);
 
     try {
       const res = await fetch(apiUrl('/api/voice-preview'), {
@@ -213,7 +141,9 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         };
 
         audio.onerror = () => {
-          playSpeechSynthesisFallback(voice);
+          setPreviewError('Không phát được âm thanh Gemini. Hãy thử lại hoặc kiểm tra kết nối máy chủ.');
+          setPreviewingVoiceId(null);
+          setIsLoadingPreview(false);
         };
 
         await audio.play();
@@ -472,12 +402,12 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
   return (
     <div className="space-y-6">
       {/* Error notification banner */}
-      {error && (
+      {(error || previewError) && (
         <div className="flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
           <AlertCircle className="h-5 w-5 shrink-0 text-red-400 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold text-red-300">Thông báo</p>
-            <p className="mt-0.5 text-xs text-red-300/80">{error}</p>
+            <p className="mt-0.5 text-xs text-red-300/80">{error || previewError}</p>
           </div>
         </div>
       )}
@@ -726,11 +656,6 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
                   >
                     {currentPreviewingVoice.regionName}
                   </span>
-                  {isUsingFallback && (
-                    <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-500/30">
-                      Chế độ nghe thử dự phòng
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs text-slate-300 italic truncate font-serif mt-0.5">
                   "{currentPreviewingVoice.sampleText}"
