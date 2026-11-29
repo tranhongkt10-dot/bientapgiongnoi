@@ -33,7 +33,8 @@ app.use(express.json({ limit: '15mb' }));
 
 // Free Vietnamese TTS through the Microsoft Edge online speech endpoint.
 // This does not use a Gemini API key or Google Cloud billing.
-const EDGE_TTS_MAX_CHARS = 5000;
+const EDGE_TTS_MAX_CHARS = 20000;
+const EDGE_TTS_CHUNK_CHARS = 4500;
 
 function cleanEdgeText(value: unknown): string {
   return String(value || '')
@@ -59,16 +60,32 @@ async function synthesizeEdgeMp3(text: string, gender?: string, isChild?: boolea
   const cleanText = cleanEdgeText(text);
   if (!cleanText) throw new Error('Văn bản không có nội dung để đọc.');
   if (cleanText.length > EDGE_TTS_MAX_CHARS) {
-    throw new Error(`Văn bản quá dài. Vui lòng chia nội dung thành đoạn tối đa ${EDGE_TTS_MAX_CHARS} ký tự.`);
+    throw new Error(`Văn bản vượt quá giới hạn ${EDGE_TTS_MAX_CHARS} ký tự cho mỗi lần tạo.`);
   }
-  const tts = new EdgeTTS(edgeVoiceSettings(gender || 'female', Boolean(isChild)));
-  const chunks: Buffer[] = [];
-  for await (const chunk of tts.streamAudio(cleanText)) {
-    if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+
+  // Split long narration into manageable pieces without requiring FFmpeg.
+  const textParts: string[] = [];
+  let remaining = cleanText;
+  while (remaining.length > EDGE_TTS_CHUNK_CHARS) {
+    let splitAt = remaining.lastIndexOf(' ', EDGE_TTS_CHUNK_CHARS);
+    if (splitAt < EDGE_TTS_CHUNK_CHARS * 0.6) splitAt = EDGE_TTS_CHUNK_CHARS;
+    textParts.push(remaining.slice(0, splitAt).trim());
+    remaining = remaining.slice(splitAt).trim();
   }
-  const audio = Buffer.concat(chunks);
-  if (!audio.length) throw new Error('Dịch vụ giọng đọc không trả về dữ liệu âm thanh.');
-  return audio;
+  if (remaining) textParts.push(remaining);
+
+  const audioParts: Buffer[] = [];
+  for (const part of textParts) {
+    const tts = new EdgeTTS(edgeVoiceSettings(gender || 'female', Boolean(isChild)));
+    const chunks: Buffer[] = [];
+    for await (const chunk of tts.streamAudio(part)) {
+      if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+    }
+    const partAudio = Buffer.concat(chunks);
+    if (!partAudio.length) throw new Error('Dịch vụ giọng đọc không trả về dữ liệu âm thanh.');
+    audioParts.push(partAudio);
+  }
+  return Buffer.concat(audioParts);
 }
 
 app.post('/api/tts', async (req, res) => {
