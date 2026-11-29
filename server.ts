@@ -130,6 +130,7 @@ app.post('/api/tts', async (req, res) => {
     style,
     accentInstruction,
     dialogue,
+    isChild = false,
   } = req.body;
 
   const validVoices = ['Kore', 'Puck', 'Fenrir', 'Charon', 'Zephyr'];
@@ -191,8 +192,11 @@ app.post('/api/tts', async (req, res) => {
       });
 
       // Prepare contents parts with regional accent & style
-      const parts = dialogue.map((line: { speaker: string; text: string; style?: string; accentInstruction?: string }) => {
-        const lineStyle = [line.accentInstruction, line.style].filter(Boolean).join('. ') || 'Natural, warm and conversational Vietnamese speech';
+      const parts = dialogue.map((line: { speaker: string; text: string; style?: string; accentInstruction?: string; isChild?: boolean }) => {
+        const childVoiceInstruction = line.isChild === true
+          ? 'Believable Vietnamese primary-school child voice, not an adult imitating a child; naturally youthful light timbre, bright but not shrill, childlike spontaneous intonation and relaxed conversational rhythm. Do not merely raise pitch or use exaggerated baby talk. Clear natural Vietnamese pronunciation.'
+          : '';
+        const lineStyle = [childVoiceInstruction, line.accentInstruction, line.style].filter(Boolean).join('. ') || 'Natural, warm and conversational Vietnamese speech';
         return {
           text: `${line.speaker}: ${line.text}`,
           speechMetadata: {
@@ -249,9 +253,11 @@ app.post('/api/tts', async (req, res) => {
       }
 
       const combinedStyle = [accentInstruction, style].filter(Boolean).join('. ');
-      const stylePrompt = combinedStyle.trim().length > 0
-        ? combinedStyle.trim()
-        : 'Warm, emotional, and loving voice speaking naturally and smoothly in Vietnamese';
+      const childVoiceInstruction = isChild === true
+        ? 'VOICE AGE AND CHARACTER: portray a believable Vietnamese primary-school child voice, not an adult imitating a child. Use a naturally youthful, light, small vocal presence, bright but not shrill timbre, relaxed childlike articulation, spontaneous age-appropriate intonation and gentle conversational rhythm. Do not merely raise pitch; avoid mature adult resonance, announcer-like projection, exaggerated cuteness, baby talk or caricature. Keep Vietnamese pronunciation clear and natural.'
+        : '';
+      const stylePrompt = [childVoiceInstruction, combinedStyle.trim() || 'Warm, emotional, and loving voice speaking naturally and smoothly in Vietnamese']
+        .filter(Boolean).join('. ');
 
       let response: any;
       let usedModel = 'gemini-3.8-flash-lite-tts';
@@ -358,7 +364,7 @@ app.post('/api/tts', async (req, res) => {
 // Cache for voice previews with disk persistence
 app.post('/api/voice-preview', async (req, res) => {
   try {
-    const { voiceName, previewText, style, accentInstruction } = req.body;
+    const { voiceName, previewText, style, accentInstruction, isChild = false } = req.body;
     if (!voiceName) {
       return res.status(400).json({ error: 'voiceName is required' });
     }
@@ -368,7 +374,11 @@ app.post('/api/voice-preview', async (req, res) => {
 
     const combinedStyle = [accentInstruction, style].filter(Boolean).join('. ');
     const sampleText = previewText || `Xin chào, tôi là giọng đọc ${safeVoiceName}. Rất vui được đồng hành cùng bạn.`;
-    const stylePrompt = combinedStyle || 'Clear, warm, expressive, and natural Vietnamese delivery';
+    const childVoiceInstruction = isChild === true
+      ? 'VOICE AGE AND CHARACTER: portray a believable Vietnamese primary-school child voice, not an adult imitating a child. Use a naturally youthful, light vocal presence, bright but not shrill timbre, relaxed childlike articulation and spontaneous age-appropriate intonation. Do not merely raise pitch; avoid mature adult resonance, announcer-like projection, exaggerated cuteness or baby talk. Keep Vietnamese pronunciation clear and natural.'
+      : '';
+    const stylePrompt = [childVoiceInstruction, combinedStyle || 'Clear, warm, expressive, and natural Vietnamese delivery']
+      .filter(Boolean).join('. ');
 
     // Calculate a unique hash for disk cache
     const cacheKeyRaw = `${safeVoiceName}_${sampleText}_${stylePrompt}`;
