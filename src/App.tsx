@@ -227,7 +227,7 @@ export default function App() {
       setCurrentVoiceName(compositeName);
       setCurrentStyle('Đối thoại phát trực tiếp trên trình duyệt');
       setIsFallbackActive(true);
-      setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
+      setQuotaNotice('Chế độ trình duyệt chỉ phát giọng trực tiếp, không tạo tệp tải xuống.');
       speakDialogueLines(dialogue);
       setIsGenerating(false);
       return;
