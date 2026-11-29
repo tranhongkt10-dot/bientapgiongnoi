@@ -130,7 +130,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           byteNumbers[i] = byteCharacters.charCodeAt(i);
         }
         const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/wav' });
+        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
         const audioUrl = URL.createObjectURL(blob);
 
         const audio = new Audio(audioUrl);
@@ -819,7 +819,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         </div>
 
         <p className="text-xs text-slate-400 mb-3">
-          Edge TTS sử dụng hai giọng tiếng Việt nam/nữ. Hồ sơ thiếu nhi chỉ điều chỉnh cao độ và tốc độ; không phải giọng trẻ em thu âm riêng.
+          Edge TTS hiện dùng hai giọng tiếng Việt chuẩn (Hoài My nữ, Nam Minh nam). Nhãn vùng miền là hồ sơ gợi ý, chưa tạo được khác biệt giọng địa phương thực sự. Hồ sơ thiếu nhi chỉ điều chỉnh cao độ và tốc độ, không phải giọng trẻ em thu âm riêng.
         </p>
 
         {/* Style chips */}
