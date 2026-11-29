@@ -45,7 +45,7 @@ export default function App() {
   const [speaker1Name, setSpeaker1Name] = useState('Mẹ (Hà Nội)');
   const [speaker1Voice, setSpeaker1Voice] = useState('kore_hanoi');
   const [speaker2Name, setSpeaker2Name] = useState('Con (Sài Gòn)');
-  const [speaker2Voice, setSpeaker2Voice] = useState('puck_saigon');
+  const [speaker2Voice, setSpeaker2Voice] = useState('mc_nhi_giahuy');
   const [dialogue, setDialogue] = useState<DialogueLine[]>([
     {
       id: 'd1',
@@ -59,7 +59,7 @@ export default function App() {
       speaker: 'Con (Sài Gòn)',
       text: 'Dạ vui lắm mẹ ơi! |yeah| Con được cô khen vẽ tranh đẹp, con vẽ tặng mẹ đó! <laugh>',
       style: 'Excited, cheerful little child bouncing with happiness',
-      voiceName: 'puck_saigon',
+      voiceName: 'mc_nhi_giahuy',
     },
     {
       id: 'd3',
