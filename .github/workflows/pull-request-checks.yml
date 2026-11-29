@@ -2,7 +2,7 @@ name: Validate VoiceBloom pull requests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/free-edge-tts]
   workflow_dispatch:
 
 permissions:
