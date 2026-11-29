@@ -220,16 +220,26 @@ export function drawDetectedFaceAnimation(
     const mouthCenterX = (leftCorner.x + rightCorner.x) / 2;
     const mouthCenterY = (upperLip.y + lowerLip.y) / 2;
 
-    // Expand the original mouth pixels subtly with speech energy. This is a
-    // non-generative 2D approximation: it cannot invent teeth or a new mouth
-    // interior, but it avoids the painted black/colored oval that caused artifacts.
+    // Animate only narrow bands along the original lip edges.
+    // Keep the central mouth area (including any visible teeth) untouched:
+    // this avoids stretching or synthesizing teeth and reduces facial artifacts.
+    // The movement is intentionally subtle because this is pixel-based 2D animation.
     warpVerticalRegion(
       ctx,
       mouthCenterX,
-      mouthCenterY,
-      mouthWidth * 0.68,
-      mouthWidth * 0.30,
-      speaking * 0.72,
+      upperLip.y,
+      mouthWidth * 0.56,
+      mouthWidth * 0.075,
+      speaking * 0.24,
+      'compress',
+    );
+    warpVerticalRegion(
+      ctx,
+      mouthCenterX,
+      lowerLip.y,
+      mouthWidth * 0.56,
+      mouthWidth * 0.075,
+      speaking * 0.30,
       'expand',
     );
 
