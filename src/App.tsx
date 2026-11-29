@@ -172,7 +172,7 @@ export default function App() {
           setQuotaNotice(
             data.notice || 'Đã tạo âm thanh bằng Edge TTS miễn phí.'
           );
-          // The returned audio is Gemini audio; do not start a second browser voice.
+          // Do not start a second browser voice when an MP3 file is available.
         } else {
           setQuotaNotice(null);
         }
@@ -280,9 +280,9 @@ export default function App() {
         if (isQuotaFallback) {
           setQuotaNotice(
             data.notice ||
-              'Tài khoản đã đạt hạn mức 10 yêu cầu/ngày của Gemini TTS miễn phí. Đã kích hoạt Giọng Đọc Dự Phòng (Web Speech Engine).'
+              'Đã tạo âm thanh bằng Edge TTS miễn phí.'
           );
-          // Keep the selected Gemini result as the only playback source.
+          // Keep the generated MP3 as the only playback source.
         } else {
           setQuotaNotice(null);
         }
