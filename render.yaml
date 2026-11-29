@@ -13,5 +13,3 @@ services:
         value: production
       - key: FRONTEND_ORIGIN
         value: https://tranhongkt10-dot.github.io
-      - key: GEMINI_API_KEY
-        sync: false
