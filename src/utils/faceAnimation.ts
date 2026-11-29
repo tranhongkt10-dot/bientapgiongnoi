@@ -71,6 +71,16 @@ function averageColor(ctx: CanvasRenderingContext2D, x: number, y: number): stri
 }
 
 export function drawDetectedFaceAnimation(
+  _ctx: CanvasRenderingContext2D,
+  _image: HTMLImageElement,
+  _faces: Landmark[][],
+  _options: FaceOptions,
+): void {
+  // Không vẽ hình elip lên miệng.
+  // Không tô hoặc vẽ đè lên mắt.
+  // Không tạo đường viền giả quanh khuôn mặt.
+  // Giữ nguyên hình ảnh gốc để tránh các vệt đen.
+}
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   faces: Landmark[][],
