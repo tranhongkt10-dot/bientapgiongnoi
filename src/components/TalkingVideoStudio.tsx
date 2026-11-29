@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDetectedFaceAnimation, requestFaceLandmarks } from '../utils/faceAnimation';
+import { Student3DPreview } from './Student3DPreview';
 import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info } from 'lucide-react';
 
 type Character = {
@@ -303,6 +304,8 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
       </div>
 
       {error && <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
+
+      <Student3DPreview />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
         <div className="space-y-3">
