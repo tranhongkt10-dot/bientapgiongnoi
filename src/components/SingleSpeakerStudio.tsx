@@ -673,7 +673,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
                   window.speechSynthesis.cancel();
                 }
                 setPreviewingVoiceId(null);
-                setIsUsingFallback(false);
+
               }}
               className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 hover:text-white shrink-0"
             >
@@ -861,7 +861,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
               window.speechSynthesis.cancel();
             }
             setPreviewingVoiceId(null);
-            setIsUsingFallback(false);
+
             onGenerate();
           }}
           disabled={isGenerating || !text.trim()}
