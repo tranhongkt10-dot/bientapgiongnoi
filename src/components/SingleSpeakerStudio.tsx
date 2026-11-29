@@ -293,12 +293,18 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
 
     // 2. Region match
     const matchesRegion =
-      selectedRegion === 'all' || voice.region === selectedRegion;
+      selectedRegion === 'all' ||
+      (selectedRegion === 'nambo' && ['saigon', 'mientay', 'dongnambo'].includes(voice.region)) ||
+      voice.region === selectedRegion;
 
     // 3. Gender & Demographic match
     let matchesGender = true;
     if (selectedGender === 'kids') {
       matchesGender = voice.isChild === true || voice.role === 'kids';
+    } else if (selectedGender === 'kids-boy') {
+      matchesGender = (voice.isChild === true || voice.role === 'kids') && voice.gender === 'male';
+    } else if (selectedGender === 'kids-girl') {
+      matchesGender = (voice.isChild === true || voice.role === 'kids') && voice.gender === 'female';
     } else if (selectedGender === 'female') {
       matchesGender = voice.gender === 'female' && !voice.isChild;
     } else if (selectedGender === 'male') {
@@ -374,6 +380,12 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
       count: AVAILABLE_VOICES.length,
     },
     {
+      id: 'nambo',
+      label: 'Miền Nam',
+      icon: '🌺',
+      count: AVAILABLE_VOICES.filter((v) => ['saigon', 'mientay', 'dongnambo'].includes(v.region)).length,
+    },
+    {
       id: 'hanoi',
       label: 'Hà Nội',
       icon: '🏛️',
@@ -408,6 +420,12 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
       label: 'Miền Tây',
       icon: '🛶',
       count: AVAILABLE_VOICES.filter((v) => v.region === 'mientay').length,
+    },
+    {
+      id: 'dongnambo',
+      label: 'Đông Nam Bộ',
+      icon: '🌳',
+      count: AVAILABLE_VOICES.filter((v) => v.region === 'dongnambo').length,
     },
   ];
 
@@ -657,7 +675,9 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
                 { id: 'all', label: 'Tất cả' },
                 { id: 'female', label: '👩 Giọng Nữ' },
                 { id: 'male', label: '👨 Giọng Nam' },
-                { id: 'kids', label: '🧒 Giọng Trẻ Em' },
+                { id: 'kids', label: '🧒 Tất cả trẻ em' },
+                { id: 'kids-boy', label: '👦 Bé trai' },
+                { id: 'kids-girl', label: '👧 Bé gái' },
               ].map((g) => (
                 <button
                   key={g.id}
