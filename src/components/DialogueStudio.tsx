@@ -287,7 +287,7 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
         <div className="flex items-center gap-2 mb-4">
           <MessageSquare className="h-4 w-4 text-rose-400" />
           <h3 className="text-sm font-semibold text-slate-200">
-            Thiết Lập 2 Nhân Vật Đối Thoại (Gemini Multi-Speaker)
+            Thiết Lập 2 Nhân Vật Đối Thoại (Edge TTS)
           </h3>
         </div>
 
@@ -534,7 +534,7 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
         {isGenerating ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span>Đang hòa trộn giọng 2 nhân vật với Gemini 3.8 Flash TTS...</span>
+            <span>Đang tạo hội thoại MP3 bằng hai giọng Edge TTS tiếng Việt...</span>
           </>
         ) : (
           <>
