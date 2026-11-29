@@ -45,7 +45,7 @@ export default function App() {
   const [speaker1Name, setSpeaker1Name] = useState('Mẹ (Hà Nội)');
   const [speaker1Voice, setSpeaker1Voice] = useState('kore_hanoi');
   const [speaker2Name, setSpeaker2Name] = useState('Con (Sài Gòn)');
-  const [speaker2Voice, setSpeaker2Voice] = useState('puck_saigon');
+  const [speaker2Voice, setSpeaker2Voice] = useState('mc_nhi_giahuy');
   const [dialogue, setDialogue] = useState<DialogueLine[]>([
     {
       id: 'd1',
@@ -59,7 +59,7 @@ export default function App() {
       speaker: 'Con (Sài Gòn)',
       text: 'Dạ vui lắm mẹ ơi! |yeah| Con được cô khen vẽ tranh đẹp, con vẽ tặng mẹ đó! <laugh>',
       style: 'Excited, cheerful little child bouncing with happiness',
-      voiceName: 'puck_saigon',
+      voiceName: 'mc_nhi_giahuy',
     },
     {
       id: 'd3',
@@ -171,8 +171,7 @@ export default function App() {
             data.notice ||
               'Tài khoản đã đạt hạn mức 10 yêu cầu/ngày của Gemini TTS miễn phí. Đã kích hoạt Giọng Đọc Dự Phòng (Web Speech Engine).'
           );
-          // Speak with Web Speech API for voice clarity
-          speakSingleText(singleText.trim(), voiceObj);
+          // The returned audio is Gemini audio; do not start a second browser voice.
         } else {
           setQuotaNotice(null);
         }
@@ -196,10 +195,9 @@ export default function App() {
       setCurrentAudioUrl(null);
       setCurrentSnippet(singleText.trim());
       setCurrentVoiceName(displayName);
-      setCurrentStyle('Phát trực tiếp bằng giọng hệ thống của trình duyệt');
-      setIsFallbackActive(true);
-      setQuotaNotice('Gemini TTS chưa khả dụng. Bạn có thể nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị; chức năng tải file chỉ hoạt động khi API Gemini kết nối thành công.');
-      speakSingleText(singleText.trim(), voiceObj);
+      setCurrentStyle('Gemini TTS chưa tạo được âm thanh');
+      setIsFallbackActive(false);
+      setQuotaNotice('Không phát giọng thay thế tự động. Nếu muốn dùng giọng miễn phí của thiết bị, hãy chủ động chọn “Giọng Dự Phòng” ở phía trên.');
     } finally {
       setIsGenerating(false);
     }
@@ -281,7 +279,7 @@ export default function App() {
             data.notice ||
               'Tài khoản đã đạt hạn mức 10 yêu cầu/ngày của Gemini TTS miễn phí. Đã kích hoạt Giọng Đọc Dự Phòng (Web Speech Engine).'
           );
-          speakDialogueLines(dialogue);
+          // Keep the selected Gemini result as the only playback source.
         } else {
           setQuotaNotice(null);
         }
@@ -306,10 +304,9 @@ export default function App() {
       setCurrentAudioUrl(null);
       setCurrentSnippet(preview);
       setCurrentVoiceName(compositeName);
-      setCurrentStyle('Đối thoại phát trực tiếp bằng giọng hệ thống');
-      setIsFallbackActive(true);
-      setQuotaNotice('Gemini TTS chưa khả dụng. Bạn có thể nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị; chức năng tải file chỉ hoạt động khi API Gemini kết nối thành công.');
-      speakDialogueLines(dialogue);
+      setCurrentStyle('Gemini TTS chưa tạo được âm thanh đối thoại');
+      setIsFallbackActive(false);
+      setQuotaNotice('Không phát giọng thay thế tự động. Nếu muốn dùng giọng miễn phí của thiết bị, hãy chủ động chọn “Giọng Dự Phòng” ở phía trên.');
     } finally {
       setIsGenerating(false);
     }
