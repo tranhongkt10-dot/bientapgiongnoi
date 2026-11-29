@@ -50,8 +50,10 @@ function edgeVoiceSettings(gender: string = 'female', isChild: boolean = false) 
     voice,
     lang: 'vi-VN',
     outputFormat: 'audio-24khz-96kbitrate-mono-mp3',
-    pitch: isChild ? '+15%' : 'default',
-    rate: isChild ? '+3%' : 'default',
+    // Child profiles need a lighter, less hurried cadence. Keep the male
+    // child profile slightly brighter while avoiding an exaggerated, squeaky pitch.
+    pitch: isChild ? (gender === 'male' ? '+20%' : '+15%') : 'default',
+    rate: isChild ? (gender === 'male' ? '-2%' : '+1%') : 'default',
     timeout: 30000,
   };
 }
