@@ -140,6 +140,8 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           voiceName: voiceObj?.voiceName || voiceId,
+          gender: voiceObj?.gender || 'female',
+          isChild: voiceObj?.isChild || false,
           previewText: voiceObj?.sampleText || `Xin chào, tôi là ${voiceObj?.name || voiceId}.`,
           style: voiceObj?.sampleStyle,
           accentInstruction: voiceObj?.accentInstruction,
