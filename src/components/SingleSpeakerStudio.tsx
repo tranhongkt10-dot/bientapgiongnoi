@@ -91,7 +91,6 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
         window.speechSynthesis.cancel();
       }
       setPreviewingVoiceId(null);
-      setIsUsingFallback(false);
       return;
     }
 
@@ -148,14 +147,16 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
 
         await audio.play();
         setIsLoadingPreview(false);
-        setIsUsingFallback(false);
       } else {
-        // Fallback to Web Speech API
-        playSpeechSynthesisFallback(voice);
+        setPreviewError(data.error || 'Gemini chưa tạo được bản nghe thử. Giọng trình duyệt không được tự động thay thế.');
+        setPreviewingVoiceId(null);
+        setIsLoadingPreview(false);
       }
     } catch (err) {
-      console.warn('Preview fetch error, activating fallback:', err);
-      playSpeechSynthesisFallback(voice);
+      console.warn('Gemini preview request failed:', err);
+      setPreviewError('Không kết nối được máy chủ Gemini để nghe thử. Vui lòng thử lại.');
+      setPreviewingVoiceId(null);
+      setIsLoadingPreview(false);
     }
   };
 
