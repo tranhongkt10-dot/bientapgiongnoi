@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { drawDetectedFaceAnimation, requestFaceLandmarks } from '../utils/faceAnimation';
 import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info } from 'lucide-react';
 
 type Character = {
@@ -53,7 +54,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [isExporting, setIsExporting] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
   const [error, setError] = useState('');
-  const [hint, setHint] = useState('Tải ảnh lên, thêm âm thanh, sau đó căn chỉnh miệng và mắt trên khuôn mặt.');
+  const [hint, setHint] = useState('Tải ảnh và âm thanh lên. Hệ thống sẽ tự nhận diện khuôn mặt để tạo hoạt ảnh.');
 
   const selected = characters.find((item) => item.id === selectedId) || characters[0];
   charactersRef.current = characters;
@@ -155,31 +156,25 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
 
     const level = analyserRef.current ? (() => {
       const data = new Uint8Array(analyserRef.current!.frequencyBinCount);
-      analyserRef.current!.getByteFrequencyData(data);
-      return data.reduce((sum, value) => sum + value, 0) / Math.max(1, data.length) / 255;
-    })() : 0.12;
-    const mouthOpen = 4 + level * 34 + Math.abs(Math.sin(time * 9)) * 4;
-    const mx = width * character.mouthX / 100;
-    const my = height * character.mouthY / 100;
-    ctx.fillStyle = '#351b20';
-    ctx.beginPath();
-    ctx.ellipse(mx, my, width * 0.035, mouthOpen, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.65)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(mx, my, width * 0.035, mouthOpen, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    const blink = Math.sin(time * 1.7) > 0.985 ? 0.12 : 1;
-    [character.eyeLeftX, character.eyeRightX].forEach((eyeX) => {
-      const ex = width * eyeX / 100;
-      const ey = height * character.eyeY / 100;
-      ctx.fillStyle = '#302a28';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, width * 0.012, height * 0.012 * blink, 0, 0, Math.PI * 2);
-      ctx.fill();
-    });
+      analyserRef.current!.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const value of data) {
+        const sample = (value - 128) / 128;
+        sum += sample * sample;
+      }
+      return Math.sqrt(sum / Math.max(1, data.length));
+    })() : 0;
+    const landmarks = requestFaceLandmarks(image, () => drawFrame(audioRef.current?.currentTime || 0));
+    if (landmarks) {
+      drawDetectedFaceAnimation(ctx, image, landmarks, {
+        dx, dy, drawWidth, drawHeight, width, height, time, audioLevel: level,
+      });
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Đang nhận diện khuôn mặt…', width / 2, height - 28);
+    }
     ctx.restore();
   }, [characters]);
 
@@ -355,11 +350,11 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
               )}
             </div>
           ))}
-          <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-xs text-slate-400"><div className="mb-1 flex items-center gap-2 text-slate-200"><Eye className="h-4 w-4 text-rose-300" />Mẹo căn chỉnh</div>Điều chỉnh thanh trượt để đặt miệng và hai mắt trùng với khuôn mặt trong khung xem trước. Với nhiều ảnh, đặt thời gian bắt đầu/kết thúc khác nhau để chuyển nhân vật theo lượt.</div>
+          <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-xs text-slate-400"><div className="mb-1 flex items-center gap-2 text-slate-200"><Eye className="h-4 w-4 text-rose-300" />Mẹo căn chỉnh</div>Hệ thống tự nhận diện tối đa nhiều khuôn mặt trong ảnh. Miệng và mắt được hoạt họa theo vị trí khuôn mặt; có thể cần ảnh rõ mặt, nhìn thẳng.</div>
           <button onClick={exportVideo} disabled={isExporting || !characters.length || !audioUrl} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-3 font-bold text-white shadow-lg shadow-rose-900/20 disabled:cursor-not-allowed disabled:opacity-40"><Film className="h-4 w-4" />{isExporting ? 'Đang xuất video…' : 'Tạo video WebM'}</button>
           {isExporting && <button onClick={stopExport} className="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200">Dừng xuất video</button>}
           {videoUrl && <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3"><p className="text-sm font-semibold text-emerald-200">Video đã sẵn sàng</p><video src={videoUrl} controls className="w-full rounded-lg" /><a href={videoUrl} download="voicebloom-talking-video.webm" className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white"><Download className="h-4 w-4" />Tải video WebM</a></div>}
-          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Bản thử nghiệm dùng hoạt ảnh 2D đơn giản: miệng chuyển động theo mức âm thanh, mắt chớp theo nhịp. Không tự nhận diện khuôn mặt; cần căn chỉnh thủ công. Ảnh và âm thanh được xử lý trong trình duyệt.</p>
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Hoạt ảnh 2D miễn phí dựa trên điểm khuôn mặt MediaPipe chạy trong trình duyệt. Ảnh và âm thanh không được tải lên máy chủ VoiceBloom. Cần kết nối Internet lần đầu để tải mô hình nhận diện.</p>
         </div>
       </div>
       <p className="text-xs text-slate-500">{hint}</p>
