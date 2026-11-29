@@ -28,7 +28,7 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'single' | 'dialogue'>('single');
-  const [ttsEngine, setTtsEngine] = useState<'gemini' | 'browser'>('gemini');
+  const [ttsEngine, setTtsEngine] = useState<'edge' | 'browser'>('edge');
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(false);
   const [quotaNotice, setQuotaNotice] = useState<string | null>(null);
 
@@ -125,13 +125,13 @@ export default function App() {
       setCurrentVoiceName(displayName);
       setCurrentStyle(`${voiceObj.regionName} • Giọng đọc trực tiếp trên trình duyệt`);
       setIsFallbackActive(true);
-      setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
+      setQuotaNotice('Giọng trình duyệt chỉ phát trực tiếp; Edge TTS miễn phí có thể tạo và tải tệp MP3.');
       speakSingleText(singleText.trim(), voiceObj);
       setIsGenerating(false);
       return;
     }
 
-    // 2. Gemini 3.8 Flash TTS mode with automatic server & client fallback
+    // Tạo tệp MP3 bằng Edge TTS miễn phí, không gọi Gemini.
     try {
       const res = await fetch(apiUrl('/api/tts'), {
         method: 'POST',
@@ -140,6 +140,8 @@ export default function App() {
           mode: 'single',
           text: singleText.trim(),
           voiceName: voiceObj.voiceName,
+          gender: voiceObj.gender,
+          isChild: voiceObj.isChild,
           accentInstruction: voiceObj.accentInstruction,
           style: stylePrompt,
         }),
@@ -168,8 +170,7 @@ export default function App() {
 
         if (isQuotaFallback) {
           setQuotaNotice(
-            data.notice ||
-              'Tài khoản đã đạt hạn mức 10 yêu cầu/ngày của Gemini TTS miễn phí. Đã kích hoạt Giọng Đọc Dự Phòng (Web Speech Engine).'
+            data.notice || 'Đã tạo âm thanh bằng Edge TTS miễn phí.'
           );
           // The returned audio is Gemini audio; do not start a second browser voice.
         } else {
@@ -191,11 +192,11 @@ export default function App() {
         throw new Error(data.error || 'Không nhận được dữ liệu âm thanh');
       }
     } catch (err: any) {
-      setError(err?.message || 'Không kết nối được máy chủ tạo giọng. Hãy kiểm tra địa chỉ API và API key.');
+      setError(err?.message || 'Không kết nối được máy chủ Edge TTS. Hãy thử lại sau.');
       setCurrentAudioUrl(null);
       setCurrentSnippet(singleText.trim());
       setCurrentVoiceName(displayName);
-      setCurrentStyle('Gemini TTS chưa tạo được âm thanh');
+      setCurrentStyle('Edge TTS chưa tạo được âm thanh');
       setIsFallbackActive(false);
       setQuotaNotice('Không phát giọng thay thế tự động. Nếu muốn dùng giọng miễn phí của thiết bị, hãy chủ động chọn “Giọng Dự Phòng” ở phía trên.');
     } finally {
@@ -232,7 +233,7 @@ export default function App() {
       return;
     }
 
-    // 2. Gemini 3.8 Flash TTS dialogue mode
+    // Tạo hội thoại MP3 bằng Edge TTS miễn phí.
     try {
       const res = await fetch(apiUrl('/api/tts'), {
         method: 'POST',
@@ -248,6 +249,8 @@ export default function App() {
               text: line.text,
               style: line.style,
               voiceName: vObj?.voiceName || 'Kore',
+              gender: vObj?.gender || 'female',
+              isChild: vObj?.isChild || false,
               accentInstruction: vObj?.accentInstruction,
             };
           }),
@@ -304,7 +307,7 @@ export default function App() {
       setCurrentAudioUrl(null);
       setCurrentSnippet(preview);
       setCurrentVoiceName(compositeName);
-      setCurrentStyle('Gemini TTS chưa tạo được âm thanh đối thoại');
+      setCurrentStyle('Edge TTS chưa tạo được âm thanh đối thoại');
       setIsFallbackActive(false);
       setQuotaNotice('Không phát giọng thay thế tự động. Nếu muốn dùng giọng miễn phí của thiết bị, hãy chủ động chọn “Giọng Dự Phòng” ở phía trên.');
     } finally {
@@ -368,7 +371,7 @@ export default function App() {
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300 ring-1 ring-rose-500/20">
                   <Sparkles className="h-3 w-3" />
-                  Gemini 3.8 Flash TTS
+                  Edge TTS tiếng Việt
                 </span>
                 <span className="hidden md:inline-flex items-center gap-1 rounded-full bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-300">
                   MC &bull; BTV &bull; Kể Chuyện &bull; Dẫn Chuyện &bull; Trẻ Em &bull; Lời Mẹ Ru
@@ -385,16 +388,16 @@ export default function App() {
             {/* Engine Selector */}
             <div className="flex items-center rounded-xl bg-slate-900 p-1 ring-1 ring-slate-800">
               <button
-                onClick={() => setTtsEngine('gemini')}
+                onClick={() => setTtsEngine('edge')}
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                  ttsEngine === 'gemini'
+                  ttsEngine === 'edge'
                     ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-sm'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
-                title="Gemini 3.8 Flash TTS AI (Chất lượng cao, giới hạn 10 lượt/ngày trên Free Tier)"
+                title="Edge TTS tiếng Việt miễn phí, không cần API key"
               >
                 <Sparkles className="h-3 w-3" />
-                <span>Gemini TTS</span>
+                <span>Edge TTS miễn phí</span>
               </button>
               <button
                 onClick={() => setTtsEngine('browser')}
@@ -627,7 +630,7 @@ export default function App() {
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-900 bg-slate-950 py-4 text-center text-xs text-slate-600">
         <p>
-          VoiceBloom TTS &bull; Powered by Google Gemini 3.8 Flash TTS &bull; Nghệ thuật giọng đọc ba miền Bắc - Trung - Nam
+          VoiceBloom TTS &bull; Powered by Google Edge TTS miễn phí &bull; Nghệ thuật giọng đọc ba miền Bắc - Trung - Nam
         </p>
       </footer>
     </div>
