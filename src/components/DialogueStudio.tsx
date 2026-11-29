@@ -50,6 +50,7 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
   // Audition preview state
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -61,74 +62,18 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
     };
   }, []);
 
-  const playSpeechSynthesisFallback = (voice: any) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  const handleTogglePreview = async (voiceId: string) => {
+    if (previewingVoiceId === voiceId) {
+      previewAudioRef.current?.pause();
+      previewAudioRef.current = null;
       setPreviewingVoiceId(null);
       setIsLoadingPreview(false);
       return;
     }
 
-    window.speechSynthesis.cancel();
-    const textToSpeak = voice?.sampleText || `Xin chào, tôi là ${voice?.name || 'nhân vật'}.`;
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-
-    const browserVoices = window.speechSynthesis.getVoices();
-    const viVoice = browserVoices.find(
-      (v) =>
-        v.lang.toLowerCase().includes('vi') ||
-        v.name.toLowerCase().includes('vietnam') ||
-        v.name.toLowerCase().includes('vietnamese')
-    );
-    if (viVoice) utterance.voice = viVoice;
-    utterance.lang = 'vi-VN';
-
-    if (voice?.isChild || voice?.role === 'kids' || voice?.category === 'youth') {
-      utterance.pitch = 1.45;
-      utterance.rate = 1.08;
-    } else if (voice?.gender === 'male' && voice?.category === 'deep') {
-      utterance.pitch = 0.8;
-      utterance.rate = 0.95;
-    } else if (voice?.gender === 'male') {
-      utterance.pitch = 0.88;
-      utterance.rate = 0.98;
-    } else {
-      utterance.pitch = 1.1;
-      utterance.rate = 1.0;
-    }
-
-    setPreviewingVoiceId(voice?.id || 'spk');
-    setIsLoadingPreview(false);
-
-    utterance.onend = () => {
-      setPreviewingVoiceId(null);
-    };
-    utterance.onerror = () => {
-      setPreviewingVoiceId(null);
-    };
-
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const handleTogglePreview = async (voiceId: string) => {
-    if (previewingVoiceId === voiceId) {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      setPreviewingVoiceId(null);
-      return;
-    }
-
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    previewAudioRef.current?.pause();
+    previewAudioRef.current = null;
+    setPreviewError(null);
 
     const voiceObj = AVAILABLE_VOICES.find((v) => v.id === voiceId || v.voiceName === voiceId);
     setPreviewingVoiceId(voiceId);
@@ -149,35 +94,37 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
       });
 
       const data = await res.json();
-      if (res.ok && data.audioData && !data.isFallback) {
-        const byteCharacters = atob(data.audioData);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], { type: data.mimeType || 'audio/wav' });
-        const audioUrl = URL.createObjectURL(blob);
-
-        const audio = new Audio(audioUrl);
-        previewAudioRef.current = audio;
-
-        audio.onended = () => {
-          setPreviewingVoiceId(null);
-          setIsLoadingPreview(false);
-        };
-        audio.onerror = () => {
-          playSpeechSynthesisFallback(voiceObj);
-        };
-
-        await audio.play();
-        setIsLoadingPreview(false);
-      } else {
-        playSpeechSynthesisFallback(voiceObj);
+      if (!res.ok || !data.audioData) {
+        throw new Error(data.error || 'Máy chủ không trả về âm thanh nghe thử.');
       }
-    } catch (err) {
-      console.warn('Dialogue preview error, falling back to speech synthesis:', err);
-      playSpeechSynthesisFallback(voiceObj);
+
+      const byteCharacters = atob(data.audioData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: data.mimeType || 'audio/mpeg' });
+      const audio = new Audio(URL.createObjectURL(blob));
+      previewAudioRef.current = audio;
+
+      audio.onended = () => {
+        setPreviewingVoiceId(null);
+        setIsLoadingPreview(false);
+      };
+      audio.onerror = () => {
+        setPreviewError('Không phát được tệp nghe thử. Vui lòng thử lại.');
+        setPreviewingVoiceId(null);
+        setIsLoadingPreview(false);
+      };
+
+      await audio.play();
+      setIsLoadingPreview(false);
+    } catch (err: any) {
+      console.warn('Dialogue preview error:', err);
+      setPreviewError(err?.message || 'Không thể kết nối dịch vụ nghe thử Edge TTS.');
+      setPreviewingVoiceId(null);
+      setIsLoadingPreview(false);
     }
   };
 
@@ -279,6 +226,12 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
             <p className="font-semibold text-red-300">Không thể tạo kịch bản đối thoại</p>
             <p className="mt-0.5 text-xs text-red-300/80">{error}</p>
           </div>
+        </div>
+      )}
+
+      {previewError && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-200" role="status">
+          {previewError}
         </div>
       )}
 
