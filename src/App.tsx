@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiUrl } from './utils/api';
 import { SingleSpeakerStudio } from './components/SingleSpeakerStudio';
+import { TalkingVideoStudio } from './components/TalkingVideoStudio';
 import { DialogueStudio } from './components/DialogueStudio';
 import { AudioPlayer } from './components/AudioPlayer';
 import { HistoryList } from './components/HistoryList';
@@ -24,10 +25,11 @@ import {
   Zap,
   Info,
   Radio,
+  Film,
 } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'single' | 'dialogue'>('single');
+  const [activeTab, setActiveTab] = useState<'single' | 'dialogue' | 'video'>('single');
   const [ttsEngine, setTtsEngine] = useState<'gemini' | 'browser'>('gemini');
   const [isFallbackActive, setIsFallbackActive] = useState<boolean>(false);
   const [quotaNotice, setQuotaNotice] = useState<string | null>(null);
@@ -436,6 +438,17 @@ export default function App() {
                 <Users className="h-3.5 w-3.5" />
                 <span>Đối Thoại 2 Người</span>
               </button>
+              <button
+                onClick={() => setActiveTab('video')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'video'
+                    ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5" />
+                <span>Video nhân vật</span>
+              </button>
             </div>
           </div>
         </div>
@@ -518,9 +531,9 @@ export default function App() {
         </section>
 
         {/* 2-Column Responsive Layout */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className={`grid grid-cols-1 gap-6 ${activeTab === 'video' ? 'grid-cols-1' : 'lg:grid-cols-12'}`}>
           {/* Left Column: Editor Studio (7 cols on large) */}
-          <div className="lg:col-span-7">
+          <div className={activeTab === 'video' ? 'w-full' : 'lg:col-span-7'}>
             {activeTab === 'single' ? (
               <SingleSpeakerStudio
                 text={singleText}
@@ -533,7 +546,7 @@ export default function App() {
                 isGenerating={isGenerating}
                 error={error}
               />
-            ) : (
+            ) : activeTab === 'dialogue' ? (
               <DialogueStudio
                 dialogue={dialogue}
                 setDialogue={setDialogue}
@@ -549,11 +562,13 @@ export default function App() {
                 isGenerating={isGenerating}
                 error={error}
               />
+            ) : (
+              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} />
             )}
           </div>
 
           {/* Right Column: Audio Player & History (5 cols on large) */}
-          <div className="space-y-6 lg:col-span-5">
+          <div className={`space-y-6 lg:col-span-5 ${activeTab === 'video' ? 'hidden' : ''}`}>
             {/* Visualizer & Player */}
             <AudioPlayer
               audioUrl={currentAudioUrl}
