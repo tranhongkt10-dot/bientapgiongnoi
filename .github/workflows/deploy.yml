@@ -29,10 +29,9 @@ jobs:
         with:
           node-version: 22
 
-      # The repository currently has no package-lock.json. Install dev
-      # dependencies explicitly because Vite/Tailwind are required to build.
+      # Install dev dependencies because Vite and Tailwind are required at build time.
       - name: Install dependencies
-        run: npm install --include=dev --no-audit --no-fund --legacy-peer-deps
+        run: npm install --include=dev --no-audit --no-fund
 
       - name: Verify build configuration
         run: |
