@@ -159,7 +159,12 @@ export function speakSingleText(
 
   const utterance = new SpeechSynthesisUtterance(cleaned);
   const viVoice = getBestVietnameseVoice();
-  if (viVoice) utterance.voice = viVoice;
+  // Never let the browser silently substitute an English/foreign default voice.
+  if (!viVoice) {
+    onEnd?.();
+    return () => {};
+  }
+  utterance.voice = viVoice;
   utterance.lang = 'vi-VN';
 
   const { pitch, rate } = getSpeechParams(voiceObj);
@@ -199,6 +204,13 @@ export function speakDialogueLines(
     return () => {};
   }
 
+  const vietnameseVoice = getBestVietnameseVoice();
+  // Do not fall back to the operating system's default (often English) voice.
+  if (!vietnameseVoice) {
+    onEnd?.();
+    return () => {};
+  }
+
   let isCancelled = false;
   let currentIndex = 0;
 
@@ -233,8 +245,7 @@ export function speakDialogueLines(
     );
 
     const utterance = new SpeechSynthesisUtterance(cleaned);
-    const viVoice = getBestVietnameseVoice();
-    if (viVoice) utterance.voice = viVoice;
+    utterance.voice = vietnameseVoice;
     utterance.lang = 'vi-VN';
 
     const { pitch, rate } = getSpeechParams(voiceObj);
