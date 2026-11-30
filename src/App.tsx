@@ -604,6 +604,7 @@ export default function App() {
                 onGenerate={handleGenerateSingle}
                 isGenerating={isGenerating}
                 error={error}
+                ttsEngine={ttsEngine}
               />
             ) : activeTab === 'dialogue' ? (
               <DialogueStudio
@@ -620,6 +621,7 @@ export default function App() {
                 onGenerate={handleGenerateDialogue}
                 isGenerating={isGenerating}
                 error={error}
+                ttsEngine={ttsEngine}
               />
             ) : (
               <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} onGenerateScript={handleGenerateDialogue} isGenerating={isGenerating} error={error} />
