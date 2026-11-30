@@ -95,8 +95,8 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
     const prompt = [
       'Hãy tạo video từ ảnh nhân vật tôi tải lên. Giữ nguyên khuôn mặt, trang phục và đặc điểm nhận dạng của nhân vật.',
       'Tạo video ngang tỷ lệ 16:9, chuyển động tự nhiên, nhân vật nói chuyện với khẩu hình khớp lời thoại, hình ảnh rõ nét, không tự ý thêm chữ hoặc phụ đề.',
-      scriptText.trim() ? `Kịch bản tiếng Việt:\\n${scriptText.trim()}` : 'Tạo chuyển động nhân vật tự nhiên, không thêm lời thoại.'
-    ].join('\\n\\n');
+      scriptText.trim() ? `Kịch bản tiếng Việt:\n${scriptText.trim()}` : 'Tạo chuyển động nhân vật tự nhiên, không thêm lời thoại.'
+    ].join('\n\n');
 
     window.open('https://www.meta.ai/', '_blank', 'noopener,noreferrer');
     if (navigator.clipboard?.writeText) {
