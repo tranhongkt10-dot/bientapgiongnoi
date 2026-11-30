@@ -11,6 +11,7 @@ import {
   speakSingleText,
   speakDialogueLines,
   stopAnyActiveSpeech,
+  getBestVietnameseVoice,
 } from './utils/speechFallback';
 import {
   Sparkles,
@@ -100,6 +101,10 @@ export default function App() {
 
   // Speech fallback trigger handler for audio player sync
   const handlePlaySpeechFallback = () => {
+    if (!getBestVietnameseVoice()) {
+      setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom đã chặn giọng nước ngoài để tránh đọc sai ngôn ngữ. Hãy cài giọng tiếng Việt trong cài đặt giọng nói của Windows rồi thử lại.');
+      return;
+    }
     if (activeTab === 'single') {
       const voiceObj =
         AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
@@ -122,6 +127,13 @@ export default function App() {
 
     // Browser speech is for immediate listening only; it is not a downloadable audio file.
     if (ttsEngine === 'browser') {
+      if (!getBestVietnameseVoice()) {
+        setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom không dùng giọng tiếng Anh thay thế. Hãy cài giọng tiếng Việt trong Windows: Settings > Time & language > Speech, sau đó tải lại trang.');
+        setQuotaNotice('Giọng dự phòng chỉ hoạt động khi máy tính có sẵn giọng đọc tiếng Việt. Hiện chưa tìm thấy giọng vi-VN trên thiết bị.');
+        setIsFallbackActive(false);
+        setIsGenerating(false);
+        return;
+      }
       setCurrentAudioUrl(null);
       setCurrentSnippet(singleText.trim());
       setCurrentVoiceName(displayName);
@@ -254,6 +266,13 @@ export default function App() {
 
     // Browser speech is for immediate listening only; it is not a downloadable audio file.
     if (ttsEngine === 'browser') {
+      if (!getBestVietnameseVoice()) {
+        setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom không dùng giọng tiếng Anh thay thế. Hãy cài giọng tiếng Việt trong Windows: Settings > Time & language > Speech, sau đó tải lại trang.');
+        setQuotaNotice('Giọng dự phòng chỉ hoạt động khi máy tính có sẵn giọng đọc tiếng Việt. Hiện chưa tìm thấy giọng vi-VN trên thiết bị.');
+        setIsFallbackActive(false);
+        setIsGenerating(false);
+        return;
+      }
       setCurrentAudioUrl(null);
       setCurrentSnippet(preview);
       setCurrentVoiceName(compositeName);
