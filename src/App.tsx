@@ -105,7 +105,7 @@ export default function App() {
         AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
       speakSingleText(currentSnippet || singleText, voiceObj);
     } else {
-      speakDialogueLines(linesToGenerate);
+      speakDialogueLines(dialogue);
     }
   };
 
