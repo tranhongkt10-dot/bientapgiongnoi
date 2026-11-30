@@ -12,6 +12,7 @@ type FaceOptions = {
   height: number;
   time: number;
   audioLevel: number;
+  activeFaceIndex?: number;
 };
 type FaceResult = { faceLandmarks?: Landmark[][] };
 type FaceLandmarkerLike = { detect: (image: HTMLImageElement) => FaceResult };
@@ -163,7 +164,14 @@ export function drawDetectedFaceAnimation(
   const audio = clamp((options.audioLevel - 0.002) * 48, 0, 1);
   if (audio < 0.015) return;
 
-  for (const face of faces) {
+  // Sort faces by horizontal position so index 0 is the leftmost face and
+  // index 1 is the rightmost face, independent of MediaPipe detection order.
+  const orderedFaces = [...faces].sort((a, b) => (a[1]?.x ?? 0) - (b[1]?.x ?? 0));
+  const speakingFaces = options.activeFaceIndex === undefined
+    ? orderedFaces
+    : orderedFaces.filter((_face, index) => index === options.activeFaceIndex);
+
+  for (const face of speakingFaces) {
     if (face.length <= 291) continue;
 
     const upperLip = point(face, 13, options);
