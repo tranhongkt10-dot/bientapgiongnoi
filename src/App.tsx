@@ -208,27 +208,24 @@ export default function App() {
   // Generate Dual Speaker Dialogue TTS. Video mode can pass a script directly.
   const handleGenerateDialogue = async (scriptText?: string) => {
     const linesToGenerate: DialogueLine[] = scriptText?.trim()
-      ? scriptText.split(/\\r?\\n|\\s\\|\\s/).map((rawLine, index) => {
-          const line = rawLine.trim();
-          const match = line.match(/^([^:：]{1,40})[:：]\\s*(.+)$/);
-          const speaker = match?.[1]?.trim() || (index % 2 === 0 ? speaker1Name : speaker2Name);
-          const text = (match?.[2] || line).trim();
-          const speakerIndex = Array.from(new Set(
-            scriptText.split(/\\r?\\n|\\s\\|\\s/).map((item) => {
-              const parsed = item.trim().match(/^([^:：]{1,40})[:：]\\s*(.+)$/);
-              return parsed?.[1]?.trim() || '';
-            }).filter(Boolean)
-          )).indexOf(speaker);
-          return {
+      ? (() => {
+          const rawLines = scriptText.split(/\r?\n|\s\|\s/).map((line) => line.trim()).filter(Boolean);
+          const parsed = rawLines.map((line, index) => {
+            const match = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
+            return {
+              speaker: match?.[1]?.trim() || (index % 2 === 0 ? speaker1Name : speaker2Name),
+              text: (match?.[2] || line).trim(),
+            };
+          });
+          const speakerOrder = Array.from(new Set(parsed.map((line) => line.speaker)));
+          return parsed.map((line, index) => ({
             id: `video-dialogue-${index}-${Date.now()}`,
-            speaker,
-            text,
-            style: speakerIndex <= 0
-              ? 'Giọng nói tự nhiên, rõ ràng, thân thiện'
-              : 'Giọng nói tự nhiên, biểu cảm, thân thiện',
-            voiceName: speakerIndex <= 0 ? speaker1Voice : speaker2Voice,
-          };
-        }).filter((line) => line.text.length > 0)
+            speaker: line.speaker,
+            text: line.text,
+            style: 'Giọng nói tự nhiên, rõ ràng, thân thiện',
+            voiceName: speakerOrder.indexOf(line.speaker) === 0 ? speaker1Voice : speaker2Voice,
+          }));
+        })()
       : dialogue;
     if (linesToGenerate.length === 0) {
       setError('Hãy nhập kịch bản, mỗi lượt thoại một dòng theo dạng Tên nhân vật: lời thoại.');
@@ -256,7 +253,7 @@ export default function App() {
       setCurrentStyle('Đối thoại phát trực tiếp trên trình duyệt');
       setIsFallbackActive(true);
       setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
-      speakDialogueLines(dialogue);
+      speakDialogueLines(linesToGenerate);
       setIsGenerating(false);
       return;
     }
