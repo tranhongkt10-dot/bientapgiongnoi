@@ -138,7 +138,7 @@ function warpVerticalRegion(
     const frame = ctx.getImageData(left, top, width, height);
     const source = new Uint8ClampedArray(frame.data);
     const output = frame.data;
-    const scaleAmount = mode === 'expand' ? intensity * 2.0 : intensity * 1.15;
+    const scaleAmount = mode === 'expand' ? intensity * 1.35 : intensity * 0.42;
 
     for (let y = 0; y < height; y += 1) {
       const absoluteY = top + y;
@@ -187,10 +187,11 @@ function warpVerticalRegion(
 
 function blinkAmount(time: number, faceIndex: number): number {
   // A short, soft blink approximately every 3.6–4.4 seconds per detected face.
-  const cycle = 3.6 + (faceIndex % 3) * 0.37;
-  const phase = (time + faceIndex * 1.13) % cycle;
-  return smoothstep(0.08, 0.15, phase) *
-    (1 - smoothstep(0.22, 0.34, phase));
+  const cycle = 4.1 + (faceIndex % 3) * 0.43;
+  const phase = (time + faceIndex * 1.37) % cycle;
+  // Brief, gentle closure; avoid the exaggerated full-eye collapse.
+  return smoothstep(0.10, 0.17, phase) *
+    (1 - smoothstep(0.19, 0.27, phase)) * 0.62;
 }
 
 export function drawDetectedFaceAnimation(
@@ -205,7 +206,9 @@ export function drawDetectedFaceAnimation(
 
     // Audio RMS controls the amount of mouth movement. A gentle syllable
     // envelope adds articulation between louder and quieter parts of speech.
-    const audio = clamp((options.audioLevel - 0.006) * 13, 0, 1);
+    // Speech RMS from browser audio can be quite low; use a lower noise gate
+    // and stronger gain so ordinary Vietnamese speech produces visible motion.
+    const audio = clamp((options.audioLevel - 0.0018) * 34, 0, 1);
     const syllable = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(options.time * 10.5 + faceIndex * 0.8));
     const speaking = audio * syllable;
 
@@ -220,15 +223,25 @@ export function drawDetectedFaceAnimation(
     const mouthCenterX = (leftCorner.x + rightCorner.x) / 2;
     const mouthCenterY = (upperLip.y + lowerLip.y) / 2;
 
-    // Expand the original mouth pixels subtly with speech energy. This is a
-    // non-generative 2D approximation: it cannot invent teeth or a new mouth
-    // interior, but it avoids the painted black/colored oval that caused artifacts.
+    // Animate only narrow bands along the original lip edges.
+    // Keep the central mouth area (including any visible teeth) untouched:
+    // this avoids stretching or synthesizing teeth and reduces facial artifacts.
+    // The movement is intentionally subtle because this is pixel-based 2D animation.
     warpVerticalRegion(
       ctx,
       mouthCenterX,
-      mouthCenterY,
-      mouthWidth * 0.68,
-      mouthWidth * 0.30,
+      upperLip.y,
+      mouthWidth * 0.56,
+      mouthWidth * 0.105,
+      speaking * 0.62,
+      'compress',
+    );
+    warpVerticalRegion(
+      ctx,
+      mouthCenterX,
+      lowerLip.y,
+      mouthWidth * 0.56,
+      mouthWidth * 0.105,
       speaking * 0.72,
       'expand',
     );
@@ -255,8 +268,8 @@ export function drawDetectedFaceAnimation(
           ctx,
           eyeCenterX,
           eyeCenterY,
-          eyeWidth * 0.72,
-          eyeWidth * 0.38,
+          eyeWidth * 0.68,
+          eyeWidth * 0.24,
           blink,
           'compress',
         );
