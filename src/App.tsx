@@ -105,7 +105,7 @@ export default function App() {
         AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
       speakSingleText(currentSnippet || singleText, voiceObj);
     } else {
-      speakDialogueLines(dialogue);
+      speakDialogueLines(linesToGenerate);
     }
   };
 
@@ -205,14 +205,41 @@ export default function App() {
     }
   };
 
-  // Generate Dual Speaker Dialogue TTS
-  const handleGenerateDialogue = async () => {
-    if (dialogue.length === 0) return;
+  // Generate Dual Speaker Dialogue TTS. Video mode can pass a script directly.
+  const handleGenerateDialogue = async (scriptText?: string) => {
+    const linesToGenerate: DialogueLine[] = scriptText?.trim()
+      ? scriptText.split(/\\r?\\n|\\s\\|\\s/).map((rawLine, index) => {
+          const line = rawLine.trim();
+          const match = line.match(/^([^:：]{1,40})[:：]\\s*(.+)$/);
+          const speaker = match?.[1]?.trim() || (index % 2 === 0 ? speaker1Name : speaker2Name);
+          const text = (match?.[2] || line).trim();
+          const speakerIndex = Array.from(new Set(
+            scriptText.split(/\\r?\\n|\\s\\|\\s/).map((item) => {
+              const parsed = item.trim().match(/^([^:：]{1,40})[:：]\\s*(.+)$/);
+              return parsed?.[1]?.trim() || '';
+            }).filter(Boolean)
+          )).indexOf(speaker);
+          return {
+            id: `video-dialogue-${index}-${Date.now()}`,
+            speaker,
+            text,
+            style: speakerIndex <= 0
+              ? 'Giọng nói tự nhiên, rõ ràng, thân thiện'
+              : 'Giọng nói tự nhiên, biểu cảm, thân thiện',
+            voiceName: speakerIndex <= 0 ? speaker1Voice : speaker2Voice,
+          };
+        }).filter((line) => line.text.length > 0)
+      : dialogue;
+    if (linesToGenerate.length === 0) {
+      setError('Hãy nhập kịch bản, mỗi lượt thoại một dòng theo dạng Tên nhân vật: lời thoại.');
+      return;
+    }
+    setDialogue(linesToGenerate);
     setIsGenerating(true);
     setError(null);
     stopAnyActiveSpeech();
 
-    const preview = dialogue.map((d) => `${d.speaker}: ${d.text}`).join(' | ');
+    const preview = linesToGenerate.map((d) => `${d.speaker}: ${d.text}`).join(' | ');
     const spk1Obj = AVAILABLE_VOICES.find(
       (v) => v.id === speaker1Voice || v.voiceName === speaker1Voice
     );
@@ -241,7 +268,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'dialogue',
-          dialogue: dialogue.map((line) => {
+          dialogue: linesToGenerate.map((line) => {
             const vObj = AVAILABLE_VOICES.find(
               (v) => v.id === line.voiceName || v.voiceName === line.voiceName
             );
@@ -563,7 +590,7 @@ export default function App() {
                 error={error}
               />
             ) : (
-              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} />
+              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} onGenerateScript={handleGenerateDialogue} isGenerating={isGenerating} />
             )}
           </div>
 
