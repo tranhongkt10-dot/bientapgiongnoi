@@ -243,7 +243,14 @@ export default function App() {
     const spk2Obj = AVAILABLE_VOICES.find(
       (v) => v.id === speaker2Voice || v.voiceName === speaker2Voice
     );
-    const compositeName = `${speaker1Name} (${spk1Obj?.regionName || 'Bắc'}) & ${speaker2Name} (${spk2Obj?.regionName || 'Nam'})`;
+    const uniqueSpeakers = Array.from(new Set(linesToGenerate.map((line) => line.speaker)));
+    const isSingleVideoSpeaker = Boolean(scriptText?.trim()) && uniqueSpeakers.length === 1;
+    const singleVideoVoice = AVAILABLE_VOICES.find(
+      (v) => v.id === linesToGenerate[0]?.voiceName || v.voiceName === linesToGenerate[0]?.voiceName
+    ) || spk1Obj || AVAILABLE_VOICES[0];
+    const compositeName = isSingleVideoSpeaker
+      ? `${uniqueSpeakers[0]} (${singleVideoVoice.regionName})`
+      : `${speaker1Name} (${spk1Obj?.regionName || 'Bắc'}) & ${speaker2Name} (${spk2Obj?.regionName || 'Nam'})`;
 
     // Browser speech is for immediate listening only; it is not a downloadable audio file.
     if (ttsEngine === 'browser') {
@@ -263,21 +270,29 @@ export default function App() {
       const res = await fetch(apiUrl('/api/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'dialogue',
-          dialogue: linesToGenerate.map((line) => {
-            const vObj = AVAILABLE_VOICES.find(
-              (v) => v.id === line.voiceName || v.voiceName === line.voiceName
-            );
-            return {
-              speaker: line.speaker,
-              text: line.text,
-              style: line.style,
-              voiceName: vObj?.voiceName || 'Kore',
-              accentInstruction: vObj?.accentInstruction,
-            };
-          }),
-        }),
+        body: JSON.stringify(isSingleVideoSpeaker
+          ? {
+              mode: 'single',
+              text: linesToGenerate.map((line) => line.text).join(' '),
+              voiceName: singleVideoVoice.voiceName || 'Kore',
+              accentInstruction: singleVideoVoice.accentInstruction,
+              style: 'Giọng nói tự nhiên, rõ ràng, thân thiện',
+            }
+          : {
+              mode: 'dialogue',
+              dialogue: linesToGenerate.map((line) => {
+                const vObj = AVAILABLE_VOICES.find(
+                  (v) => v.id === line.voiceName || v.voiceName === line.voiceName
+                );
+                return {
+                  speaker: line.speaker,
+                  text: line.text,
+                  style: line.style,
+                  voiceName: vObj?.voiceName || 'Kore',
+                  accentInstruction: vObj?.accentInstruction,
+                };
+              }),
+            }),
       });
 
       const data = await res.json();
@@ -295,7 +310,7 @@ export default function App() {
         setCurrentAudioUrl(audioUrl);
         setCurrentSnippet(preview);
         setCurrentVoiceName(compositeName);
-        setCurrentStyle('Kịch bản đối thoại vùng miền');
+        setCurrentStyle(isSingleVideoSpeaker ? 'Kịch bản một người đọc' : 'Kịch bản đối thoại vùng miền');
 
         const isQuotaFallback = !!(data.quotaExceeded || data.isFallback);
         setIsFallbackActive(isQuotaFallback);
@@ -317,9 +332,9 @@ export default function App() {
           dialoguePreview: preview,
           audioUrl: audioUrl,
           voiceName: compositeName,
-          style: isQuotaFallback ? 'Đối thoại 2 người (Giọng Dự Phòng)' : 'Đối thoại 2 người',
-          mode: 'dialogue',
-          regionName: 'Đa vùng miền',
+          style: isQuotaFallback ? 'Giọng Dự Phòng' : (isSingleVideoSpeaker ? 'Kịch bản một người đọc' : 'Đối thoại 2 người'),
+          mode: isSingleVideoSpeaker ? 'single' : 'dialogue',
+          regionName: isSingleVideoSpeaker ? singleVideoVoice.regionName : 'Đa vùng miền',
         };
         setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
       } else {
