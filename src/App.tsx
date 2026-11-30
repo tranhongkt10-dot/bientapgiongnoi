@@ -11,7 +11,6 @@ import {
   speakSingleText,
   speakDialogueLines,
   stopAnyActiveSpeech,
-  getBestVietnameseVoice,
   waitForVietnameseVoice,
 } from './utils/speechFallback';
 import {
