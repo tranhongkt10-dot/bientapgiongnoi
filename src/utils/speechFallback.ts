@@ -62,11 +62,48 @@ export function getBestVietnameseVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   const viVoice = voices.find(
     (v) =>
-      v.lang.toLowerCase().includes('vi') ||
+      v.lang.toLowerCase().startsWith('vi') ||
       v.name.toLowerCase().includes('vietnam') ||
       v.name.toLowerCase().includes('vietnamese')
   );
   return viVoice || null;
+}
+
+/**
+ * Chrome may return an empty voice list on the first call. Wait briefly for
+ * voiceschanged before deciding that the device has no Vietnamese voice.
+ */
+export function waitForVietnameseVoice(timeoutMs = 4000): Promise<SpeechSynthesisVoice | null> {
+  const currentVoice = getBestVietnameseVoice();
+  if (currentVoice || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve(currentVoice);
+  }
+
+  return new Promise((resolve) => {
+    const synthesis = window.speechSynthesis;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      const voice = getBestVietnameseVoice();
+      if (voice) {
+        finished = true;
+        clearTimeout(timer);
+        synthesis.removeEventListener('voiceschanged', check);
+        resolve(voice);
+      }
+    };
+    const check = () => finish();
+    const timer = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      synthesis.removeEventListener('voiceschanged', check);
+      resolve(getBestVietnameseVoice());
+    }, timeoutMs);
+
+    synthesis.addEventListener('voiceschanged', check);
+    // Re-check after subscribing to avoid missing an event during setup.
+    finish();
+  });
 }
 
 /**
