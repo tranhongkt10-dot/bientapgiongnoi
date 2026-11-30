@@ -266,7 +266,7 @@ export default function App() {
 
     // Browser speech is for immediate listening only; it is not a downloadable audio file.
     if (ttsEngine === 'browser') {
-      if (!getBestVietnameseVoice()) {
+      if (!(await waitForVietnameseVoice())) {
         setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom không dùng giọng tiếng Anh thay thế. Hãy cài giọng tiếng Việt trong Windows: Settings > Time & language > Speech, sau đó tải lại trang.');
         setQuotaNotice('Giọng dự phòng chỉ hoạt động khi máy tính có sẵn giọng đọc tiếng Việt. Hiện chưa tìm thấy giọng vi-VN trên thiết bị.');
         setIsFallbackActive(false);
