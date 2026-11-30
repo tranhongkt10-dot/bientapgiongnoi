@@ -20,6 +20,7 @@ type Props = {
   generatedText: string;
   onGenerateScript: (script: string) => void;
   isGenerating: boolean;
+  error?: string | null;
 };
 
 
@@ -65,7 +66,7 @@ const makeCharacter = (file: File, index: number): Character => ({
   eyeRightX: 60,
 });
 
-export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText, onGenerateScript, isGenerating }) => {
+export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText, onGenerateScript, isGenerating, error: generationError }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -360,7 +361,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
         <p className="mt-3 text-xs text-slate-400">Âm thanh có thể lấy từ bản MP3 vừa tạo hoặc tải file riêng. Ảnh được xử lý ngay trên thiết bị.</p>
       </div>
 
-      {error && <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
+      {(generationError || error) && <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{generationError || error}</div>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
         <div className="space-y-3">
