@@ -20,6 +20,36 @@ type Props = {
   generatedText: string;
 };
 
+
+/**
+ * The dialogue TTS endpoint returns one mixed audio track. Until it exposes
+ * exact per-line timestamps, estimate turn boundaries from each speaker's
+ * share of the spoken words. This prevents both detected faces moving at once.
+ * The first speaker in the script maps to the leftmost face; the second to right.
+ */
+function getActiveSpeakerFaceIndex(script: string, time: number, duration: number): number | undefined {
+  const matches = Array.from(script.matchAll(/(?:^|\s\|\s)([^:|]+):\s*/g));
+  if (matches.length < 2 || !Number.isFinite(duration) || duration <= 0) return undefined;
+
+  const speakers = Array.from(new Set(matches.map((match) => (match[1] || '').trim())));
+  if (speakers.length < 2) return undefined;
+
+  const segments = matches.map((match, index) => {
+    const contentStart = (match.index || 0) + match[0].length;
+    const contentEnd = index + 1 < matches.length ? (matches[index + 1].index || script.length) : script.length;
+    const words = (script.slice(contentStart, contentEnd).match(/[\p{L}\p{N}]+/gu) || []).length;
+    return { speaker: (match[1] || '').trim(), weight: Math.max(1, words) };
+  });
+  const totalWeight = segments.reduce((sum, segment) => sum + segment.weight, 0);
+  let cursor = (Math.max(0, Math.min(time, duration)) / duration) * totalWeight;
+
+  for (const segment of segments) {
+    if (cursor < segment.weight) return speakers.indexOf(segment.speaker);
+    cursor -= segment.weight;
+  }
+  return speakers.indexOf(segments[segments.length - 1].speaker);
+}
+
 const makeCharacter = (file: File, index: number): Character => ({
   id: `character-${Date.now()}-${index}`,
   name: file.name.replace(/\.[^.]+$/, '') || `Nhân vật ${index + 1}`,
@@ -166,8 +196,10 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
     })() : 0;
     const landmarks = requestFaceLandmarks(image, () => drawFrame(audioRef.current?.currentTime || 0));
     if (landmarks) {
+      const audioDuration = audioRef.current?.duration || 0;
+      const activeFaceIndex = getActiveSpeakerFaceIndex(generatedText, time, audioDuration);
       drawDetectedFaceAnimation(ctx, image, landmarks, {
-        dx, dy, drawWidth, drawHeight, width, height, time, audioLevel: level,
+        dx, dy, drawWidth, drawHeight, width, height, time, audioLevel: level, activeFaceIndex,
       });
     } else {
       ctx.fillStyle = 'rgba(255,255,255,.92)';
@@ -176,7 +208,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
       ctx.fillText('Đang nhận diện khuôn mặt…', width / 2, height - 28);
     }
     ctx.restore();
-  }, [characters]);
+  }, [characters, generatedText]);
 
   useEffect(() => {
     let running = true;
