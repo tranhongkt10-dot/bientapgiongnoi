@@ -345,10 +345,19 @@ app.post('/api/tts', async (req, res) => {
       error?.message?.includes('quota') ||
       error?.message?.includes('RESOURCE_EXHAUSTED');
 
+    const rawDetails = String(error?.message || error || 'Unknown Gemini TTS error');
+    // Return a sanitized diagnostic so the UI can distinguish missing key,
+    // invalid model, quota, and network errors without exposing credentials.
+    const safeDetails = rawDetails
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[API KEY REDACTED]')
+      .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [REDACTED]')
+      .slice(0, 280);
+
     return res.status(isQuota ? 429 : 503).json({
       error: isQuota
         ? 'Gemini TTS đã hết hạn mức hiện tại. Vui lòng thử lại sau hoặc kiểm tra hạn mức API.'
-        : 'Không thể tạo giọng nói từ Gemini. Vui lòng kiểm tra API key, model và kết nối máy chủ.',
+        : 'Gemini TTS gặp lỗi khi xử lý yêu cầu.',
+      details: safeDetails,
       quotaExceeded: isQuota,
       isFallback: true,
     });
