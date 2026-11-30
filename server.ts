@@ -13,12 +13,15 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const frontendOrigin = process.env.FRONTEND_ORIGIN || 'https://tranhongkt10-dot.github.io';
+const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'https://tranhongkt10-dot.github.io,https://voicebloom-test.onrender.com')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
 
-// Allow the GitHub Pages frontend to call this separately hosted API.
+// Allow both the production GitHub Pages site and the isolated Render test site.
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (frontendOrigin === '*' || origin === frontendOrigin)) {
+  if (origin && (frontendOrigins.includes('*') || frontendOrigins.includes(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
