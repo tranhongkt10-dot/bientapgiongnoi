@@ -94,6 +94,9 @@ app.get('/api/diagnostics/gemini-auth', async (_req, res) => {
     const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
       method: 'GET',
       headers: { 'x-goog-api-key': apiKey },
+      // Prevent the diagnostic page from hanging indefinitely if Google's API
+      // is unreachable or does not respond from the preview instance.
+      signal: AbortSignal.timeout(12000),
     });
     const payload: any = await response.json().catch(() => ({}));
     if (!response.ok) {
