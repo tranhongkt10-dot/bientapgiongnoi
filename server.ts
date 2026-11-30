@@ -82,6 +82,43 @@ function getAI() {
   });
 }
 
+// Temporary PR-preview diagnostic: test the configured key directly against
+// the native Gemini REST API using x-goog-api-key only. Never return the key.
+app.get('/api/diagnostics/gemini-auth', async (_req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return res.status(500).json({ ok: false, reason: 'GEMINI_API_KEY_MISSING' });
+  }
+
+  try {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+    });
+    const payload: any = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = payload?.error?.details?.find((item: any) => item?.['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo');
+      return res.status(200).json({
+        ok: false,
+        httpStatus: response.status,
+        code: payload?.error?.code ?? response.status,
+        status: payload?.error?.status ?? 'UNKNOWN',
+        reason: detail?.reason ?? null,
+        service: detail?.metadata?.service ?? null,
+        method: detail?.metadata?.method ?? null,
+        message: String(payload?.error?.message ?? 'Gemini authentication test failed').slice(0, 220),
+      });
+    }
+    return res.json({ ok: true, httpStatus: response.status, test: 'direct-x-goog-api-key' });
+  } catch (error: any) {
+    return res.status(200).json({
+      ok: false,
+      reason: 'NETWORK_ERROR',
+      message: String(error?.message ?? error).slice(0, 180),
+    });
+  }
+});
+
 // Helper to generate a clean, harmonic fallback WAV buffer (24kHz Mono 16-bit PCM)
 function createFallbackWav(durationSeconds = 4, sampleRate = 24000): Buffer {
   const numSamples = Math.floor(Math.max(2, Math.min(25, durationSeconds)) * sampleRate);
