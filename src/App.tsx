@@ -338,7 +338,8 @@ export default function App() {
         };
         setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
       } else {
-        throw new Error(data.error || 'Không thể tạo âm thanh đối thoại');
+        const serverMessage = [data.error, data.details].filter(Boolean).join(' — ');
+        throw new Error(serverMessage || 'Không thể tạo âm thanh đối thoại');
       }
     } catch (err: any) {
       setError(err?.message || 'Không kết nối được máy chủ tạo giọng. Hãy kiểm tra địa chỉ API và API key.');
