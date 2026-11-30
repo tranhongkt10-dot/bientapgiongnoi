@@ -28,7 +28,7 @@ type Props = {
  * The first speaker in the script maps to the leftmost face; the second to right.
  */
 function getActiveSpeakerFaceIndex(script: string, time: number, duration: number): number | undefined {
-  const matches = Array.from(script.matchAll(/(?:^|\\s\\|\\s)([^:|]+):\\s*/g));
+  const matches = Array.from(script.matchAll(/(?:^|\s\\|\s)([^:|]+):\s*/g));
   if (matches.length < 2 || !Number.isFinite(duration) || duration <= 0) return undefined;
 
   const speakers = Array.from(new Set(matches.map((match) => (match[1] || '').trim())));
@@ -37,7 +37,7 @@ function getActiveSpeakerFaceIndex(script: string, time: number, duration: numbe
   const segments = matches.map((match, index) => {
     const contentStart = (match.index || 0) + match[0].length;
     const contentEnd = index + 1 < matches.length ? (matches[index + 1].index || script.length) : script.length;
-    const words = (script.slice(contentStart, contentEnd).match(/[\\p{L}\\p{N}]+/gu) || []).length;
+    const words = (script.slice(contentStart, contentEnd).match(/[\p{L}\p{N}]+/gu) || []).length;
     return { speaker: (match[1] || '').trim(), weight: Math.max(1, words) };
   });
   const totalWeight = segments.reduce((sum, segment) => sum + segment.weight, 0);
