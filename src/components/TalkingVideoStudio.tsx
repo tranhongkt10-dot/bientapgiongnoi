@@ -81,7 +81,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [characters, setCharacters] = useState<Character[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [audioUrl, setAudioUrl] = useState(generatedAudioUrl || '');
-  const [scriptText, setScriptText] = useState('Người dẫn: Xin chào các bạn!\\nHọc sinh: Chúng mình cùng bắt đầu nhé!');
+  const [scriptText, setScriptText] = useState('Người dẫn: Xin chào các bạn!\nHọc sinh: Chúng mình cùng bắt đầu nhé!');
   const [audioName, setAudioName] = useState(generatedAudioUrl ? 'Âm thanh vừa tạo trong VoiceBloom' : '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -328,7 +328,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
           value={scriptText}
           onChange={(event) => setScriptText(event.target.value)}
           rows={6}
-          placeholder={'Người dẫn: Xin chào các bạn!\\nHọc sinh: Chúng mình cùng bắt đầu nhé!'}
+          placeholder={'Người dẫn: Xin chào các bạn!\nHọc sinh: Chúng mình cùng bắt đầu nhé!'}
           className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:border-sky-500"
         />
         <button
