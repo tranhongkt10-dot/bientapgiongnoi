@@ -18,6 +18,8 @@ type Character = {
 type Props = {
   generatedAudioUrl: string | null;
   generatedText: string;
+  onGenerateScript: (script: string) => void;
+  isGenerating: boolean;
 };
 
 
@@ -63,7 +65,7 @@ const makeCharacter = (file: File, index: number): Character => ({
   eyeRightX: 60,
 });
 
-export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText }) => {
+export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText, onGenerateScript, isGenerating }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -79,6 +81,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [characters, setCharacters] = useState<Character[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [audioUrl, setAudioUrl] = useState(generatedAudioUrl || '');
+  const [scriptText, setScriptText] = useState('Người dẫn: Xin chào các bạn!\\nHọc sinh: Chúng mình cùng bắt đầu nhé!');
   const [audioName, setAudioName] = useState(generatedAudioUrl ? 'Âm thanh vừa tạo trong VoiceBloom' : '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -316,6 +319,29 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
 
   return (
     <section className="space-y-5">
+      <div className="rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 space-y-3">
+        <div>
+          <h3 className="text-base font-bold text-white">Viết kịch bản và tạo lời thoại</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">Nhập mỗi lượt nói trên một dòng theo mẫu: Tên nhân vật: lời thoại. Dòng đầu dùng giọng nhân vật bên trái, dòng thứ hai dùng giọng nhân vật bên phải; các lượt sau tự luân phiên theo tên đã nhập.</p>
+        </div>
+        <textarea
+          value={scriptText}
+          onChange={(event) => setScriptText(event.target.value)}
+          rows={6}
+          placeholder={'Người dẫn: Xin chào các bạn!\\nHọc sinh: Chúng mình cùng bắt đầu nhé!'}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:border-sky-500"
+        />
+        <button
+          type="button"
+          onClick={() => onGenerateScript(scriptText)}
+          disabled={isGenerating || !scriptText.trim()}
+          className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isGenerating ? 'Đang tạo lời thoại…' : 'Tạo lời thoại bằng AI'}
+        </button>
+        <p className="text-[11px] text-slate-500">Sau khi tạo thành công, âm thanh sẽ tự đưa vào video. Chế độ giọng trình duyệt chỉ phát trực tiếp, không tạo file âm thanh để ghép video.</p>
+      </div>
+
       <div className="rounded-2xl border border-rose-500/30 bg-gradient-to-r from-slate-900 to-slate-900/70 p-5">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-rose-500/15 p-3 text-rose-300"><Film className="h-6 w-6" /></div>
