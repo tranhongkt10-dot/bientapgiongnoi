@@ -602,7 +602,7 @@ export default function App() {
                 error={error}
               />
             ) : (
-              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} onGenerateScript={handleGenerateDialogue} isGenerating={isGenerating} />
+              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} onGenerateScript={handleGenerateDialogue} isGenerating={isGenerating} error={error} />
             )}
           </div>
 
