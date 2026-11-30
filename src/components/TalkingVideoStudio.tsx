@@ -370,6 +370,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
             <div className="min-w-0"><p className="text-sm font-semibold text-white">Âm thanh</p><p className="truncate text-xs text-slate-400">{audioName || 'Chưa chọn âm thanh'}</p></div>
             <button onClick={togglePlayback} disabled={!audioUrl || isExporting} className="inline-flex items-center gap-2 rounded-lg bg-slate-700 px-3 py-2 text-sm text-white disabled:opacity-40">{isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{isPlaying ? 'Tạm dừng' : 'Nghe thử'}</button>
+            {audioUrl && <a href={audioUrl} download="voicebloom-loi-thoai.wav" className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><Download className="h-4 w-4" />Tải âm thanh</a>}
             <audio ref={audioRef} src={audioUrl || undefined} onEnded={() => setIsPlaying(false)} className="hidden" />
           </div>
           {generatedText && <p className="rounded-xl bg-slate-900/70 p-3 text-xs leading-relaxed text-slate-400">Lời thoại: {generatedText.slice(0, 320)}{generatedText.length > 320 ? '…' : ''}</p>}
