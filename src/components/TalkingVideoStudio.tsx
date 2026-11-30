@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDetectedFaceAnimation, requestFaceLandmarks } from '../utils/faceAnimation';
-import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info } from 'lucide-react';
+import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info, ExternalLink } from 'lucide-react';
 
 type Character = {
   id: string;
@@ -89,6 +89,24 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [videoUrl, setVideoUrl] = useState('');
   const [error, setError] = useState('');
   const [hint, setHint] = useState('Tải ảnh và âm thanh lên. Hệ thống sẽ tự nhận diện khuôn mặt để tạo hoạt ảnh.');
+
+  // Meta AI is opened as an external service; VoiceBloom does not call a private Meta API.
+  const openMetaAI = () => {
+    const prompt = [
+      'Hãy tạo video từ ảnh nhân vật tôi tải lên. Giữ nguyên khuôn mặt, trang phục và đặc điểm nhận dạng của nhân vật.',
+      'Tạo video ngang tỷ lệ 16:9, chuyển động tự nhiên, nhân vật nói chuyện với khẩu hình khớp lời thoại, hình ảnh rõ nét, không tự ý thêm chữ hoặc phụ đề.',
+      scriptText.trim() ? `Kịch bản tiếng Việt:\\n${scriptText.trim()}` : 'Tạo chuyển động nhân vật tự nhiên, không thêm lời thoại.'
+    ].join('\\n\\n');
+
+    window.open('https://www.meta.ai/', '_blank', 'noopener,noreferrer');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(prompt)
+        .then(() => setHint('Đã mở Meta AI và sao chép hướng dẫn cùng kịch bản. Hãy dán vào Meta AI rồi tải ảnh nhân vật lên.'))
+        .catch(() => setHint('Đã mở Meta AI. Hãy sao chép kịch bản và dán vào Meta AI, sau đó tải ảnh nhân vật lên.'));
+    } else {
+      setHint('Đã mở Meta AI. Hãy sao chép kịch bản và dán vào Meta AI, sau đó tải ảnh nhân vật lên.');
+    }
+  };
 
   const selected = characters.find((item) => item.id === selectedId) || characters[0];
   charactersRef.current = characters;
@@ -340,6 +358,14 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
         >
           {isGenerating ? 'Đang tạo lời thoại…' : 'Tạo lời thoại bằng AI'}
         </button>
+        <button
+          type="button"
+          onClick={openMetaAI}
+          className="ml-2 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2.5 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/25"
+        >
+          <ExternalLink className="h-4 w-4" /> Mở Meta AI tạo video
+        </button>
+        <p className="mt-2 text-[11px] text-indigo-200/80">Mở Meta AI ở trang riêng và tự động sao chép hướng dẫn cùng kịch bản. Bạn tải ảnh nhân vật lên Meta AI rồi dán nội dung để tạo video.</p>
         <p className="text-[11px] text-slate-500">Sau khi tạo thành công, âm thanh sẽ tự đưa vào video. Chế độ giọng trình duyệt chỉ phát trực tiếp, không tạo file âm thanh để ghép video.</p>
       </div>
 
