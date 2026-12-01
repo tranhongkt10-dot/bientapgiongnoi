@@ -307,3 +307,144 @@ export function speakDialogueLines(
 
   return cancelFn;
 }
+
+
+/**
+ * Record browser speech audio captured from the current Chrome tab and encode it
+ * as a real mono PCM WAV file. The caller must obtain getDisplayMedia() from a
+ * direct user gesture and ask the user to share this tab's audio.
+ */
+export async function recordSpeechToWav(
+  displayStream: MediaStream,
+  startSpeech: (onEnd: () => void) => () => void
+): Promise<Blob> {
+  const audioTracks = displayStream.getAudioTracks();
+  if (!audioTracks.length) {
+    displayStream.getTracks().forEach((track) => track.stop());
+    throw new Error('Chưa nhận được âm thanh tab Chrome. Hãy chọn đúng tab VoiceBloom và bật “Chia sẻ âm thanh tab”, rồi thử lại.');
+  }
+  if (typeof MediaRecorder === 'undefined') {
+    displayStream.getTracks().forEach((track) => track.stop());
+    throw new Error('Trình duyệt này chưa hỗ trợ ghi âm tab. Hãy dùng Chrome phiên bản mới nhất.');
+  }
+
+  const audioStream = new MediaStream(audioTracks);
+  const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    ? 'audio/webm;codecs=opus'
+    : MediaRecorder.isTypeSupported('audio/webm')
+      ? 'audio/webm'
+      : '';
+  let recorder: MediaRecorder;
+  try {
+    recorder = mimeType
+      ? new MediaRecorder(audioStream, { mimeType })
+      : new MediaRecorder(audioStream);
+  } catch {
+    displayStream.getTracks().forEach((track) => track.stop());
+    throw new Error('Chrome không khởi tạo được bộ ghi âm tab trên thiết bị này.');
+  }
+
+  const chunks: Blob[] = [];
+  return new Promise<Blob>((resolve, reject) => {
+    let cancelSpeech: (() => void) | null = null;
+    let settled = false;
+    let stopTimer: number | undefined;
+    let maxTimer: number | undefined;
+
+    const cleanup = () => {
+      if (stopTimer !== undefined) window.clearTimeout(stopTimer);
+      if (maxTimer !== undefined) window.clearTimeout(maxTimer);
+      displayStream.getTracks().forEach((track) => track.stop());
+    };
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cancelSpeech?.();
+      try {
+        if (recorder.state !== 'inactive') recorder.stop();
+      } catch {
+        // Ignore recorder shutdown errors while reporting the original failure.
+      }
+      cleanup();
+      reject(new Error(message));
+    };
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) chunks.push(event.data);
+    };
+
+    recorder.onerror = () => fail('Ghi âm tab Chrome bị lỗi. Bạn hãy thử lại và giữ tab VoiceBloom đang mở.');
+
+    recorder.onstop = async () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        const recordedBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        if (!recordedBlob.size) {
+          throw new Error('Chrome không thu được tiếng. Hãy kiểm tra đã bật “Chia sẻ âm thanh tab” chưa.');
+        }
+
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioContextClass) throw new Error('Trình duyệt không hỗ trợ chuyển bản ghi sang WAV.');
+        const audioContext = new AudioContextClass();
+        try {
+          const decoded = await audioContext.decodeAudioData(await recordedBlob.arrayBuffer());
+          if (!decoded.length) throw new Error('Bản ghi không có dữ liệu âm thanh.');
+          const sampleRate = decoded.sampleRate;
+          const samples = new Float32Array(decoded.length);
+          for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+            const channelData = decoded.getChannelData(channel);
+            for (let i = 0; i < decoded.length; i++) {
+              samples[i] += channelData[i] / decoded.numberOfChannels;
+            }
+          }
+
+          const dataSize = samples.length * 2;
+          const buffer = new ArrayBuffer(44 + dataSize);
+          const view = new DataView(buffer);
+          const writeString = (offset: number, value: string) => {
+            for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+          };
+          writeString(0, 'RIFF');
+          view.setUint32(4, 36 + dataSize, true);
+          writeString(8, 'WAVE');
+          writeString(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeString(36, 'data');
+          view.setUint32(40, dataSize, true);
+          for (let i = 0; i < samples.length; i++) {
+            const value = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(44 + i * 2, value < 0 ? value * 32768 : value * 32767, true);
+          }
+          resolve(new Blob([buffer], { type: 'audio/wav' }));
+        } finally {
+          await audioContext.close();
+        }
+      } catch (error: any) {
+        reject(new Error(error?.message || 'Không thể chuyển bản ghi thành file WAV.'));
+      }
+    };
+
+    try {
+      recorder.start(250);
+      cancelSpeech = startSpeech(() => {
+        if (stopTimer !== undefined) window.clearTimeout(stopTimer);
+        stopTimer = window.setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, 700);
+      });
+      maxTimer = window.setTimeout(() => {
+        fail('Bản đọc kéo dài quá lâu nên đã dừng ghi âm. Hãy chia văn bản thành đoạn ngắn hơn.');
+      }, 180000);
+    } catch {
+      fail('Không thể bắt đầu ghi âm tab Chrome.');
+    }
+  });
+}
