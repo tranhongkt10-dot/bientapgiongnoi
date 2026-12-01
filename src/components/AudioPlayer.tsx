@@ -320,7 +320,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                   Giọng {voiceName}
                 </span>
                 <span className="inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                  WAV 24kHz
+                  WAV PCM
                 </span>
               </div>
               {isFallback ? (

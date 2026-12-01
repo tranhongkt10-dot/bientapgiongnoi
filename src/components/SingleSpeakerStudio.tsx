@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { apiUrl } from '../utils/api';
 import { AVAILABLE_VOICES, STYLE_PRESETS, VOCAL_TAGS } from '../data/voices';
 import { FilterRegion, FilterGender, FilterRole, VoiceOption } from '../types';
+import { waitForVietnameseVoice, speakSingleText } from '../utils/speechFallback';
 import {
   Sparkles,
   Wand2,
@@ -30,6 +31,7 @@ interface SingleSpeakerStudioProps {
   onGenerate: () => void;
   isGenerating: boolean;
   error: string | null;
+  ttsEngine: 'gemini' | 'browser';
 }
 
 export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
@@ -42,6 +44,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
   onGenerate,
   isGenerating,
   error,
+  ttsEngine,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -108,6 +111,27 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
     setIsLoadingPreview(true);
 
     try {
+      // In browser fallback mode, audition the sample locally without calling Gemini.
+      if (ttsEngine === 'browser') {
+        const vietnameseVoice = await waitForVietnameseVoice();
+        if (!vietnameseVoice) {
+          setPreviewError('Chrome chưa cung cấp giọng đọc tiếng Việt. Hãy kiểm tra giọng Microsoft An (vi-VN) trong cài đặt Windows rồi tải lại trang.');
+          setPreviewingVoiceId(null);
+          setIsLoadingPreview(false);
+          return;
+        }
+        speakSingleText(
+          voice.sampleText,
+          voice,
+          () => setIsLoadingPreview(false),
+          () => {
+            setPreviewingVoiceId(null);
+            setIsLoadingPreview(false);
+          }
+        );
+        return;
+      }
+
       const res = await fetch(apiUrl('/api/voice-preview'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -518,9 +542,15 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
               <h3 className="text-sm font-semibold text-slate-200">
                 Thư Viện Giọng Đọc Đa Dạng ({AVAILABLE_VOICES.length} Giọng Đọc)
               </h3>
-              <p className="text-xs text-slate-400">
-                <strong>MC, Biên tập viên, Người kể chuyện, Người dẫn chuyện, Giọng Trẻ em</strong> &bull; Bấm <strong>"Nghe thử"</strong> để nghe mẫu giọng tức thì
-              </p>
+              {ttsEngine === 'browser' ? (
+                <p className="text-xs text-amber-300">
+                  Giọng Dự Phòng chỉ dùng giọng tiếng Việt có sẵn trên máy; lựa chọn nam/nữ, trẻ em và vùng miền không làm thay đổi giọng thật. Chỉ dùng để nghe trực tiếp.
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  <strong>MC, Biên tập viên, Người kể chuyện, Người dẫn chuyện, Giọng Trẻ em</strong> &bull; Bấm <strong>"Nghe thử"</strong> để nghe mẫu giọng AI
+                </p>
+              )}
             </div>
           </div>
 

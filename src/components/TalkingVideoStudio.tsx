@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { drawDetectedFaceAnimation, requestFaceLandmarks } from '../utils/faceAnimation';
-import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info } from 'lucide-react';
+import { ImagePlus, Film, Play, Pause, Download, Trash2, Users, Eye, Mic2, Info, ExternalLink } from 'lucide-react';
 
 type Character = {
   id: string;
@@ -18,6 +18,9 @@ type Character = {
 type Props = {
   generatedAudioUrl: string | null;
   generatedText: string;
+  onGenerateScript: (script: string) => void;
+  isGenerating: boolean;
+  error?: string | null;
 };
 
 
@@ -63,7 +66,7 @@ const makeCharacter = (file: File, index: number): Character => ({
   eyeRightX: 60,
 });
 
-export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText }) => {
+export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generatedText, onGenerateScript, isGenerating, error: generationError }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -79,12 +82,31 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
   const [characters, setCharacters] = useState<Character[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [audioUrl, setAudioUrl] = useState(generatedAudioUrl || '');
+  const [scriptText, setScriptText] = useState('Người dẫn: Xin chào các bạn!\nHọc sinh: Chúng mình cùng bắt đầu nhé!');
   const [audioName, setAudioName] = useState(generatedAudioUrl ? 'Âm thanh vừa tạo trong VoiceBloom' : '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
   const [error, setError] = useState('');
   const [hint, setHint] = useState('Tải ảnh và âm thanh lên. Hệ thống sẽ tự nhận diện khuôn mặt để tạo hoạt ảnh.');
+
+  // Meta AI is opened as an external service; VoiceBloom does not call a private Meta API.
+  const openMetaAI = () => {
+    const prompt = [
+      'Hãy tạo video từ ảnh nhân vật tôi tải lên. Giữ nguyên khuôn mặt, trang phục và đặc điểm nhận dạng của nhân vật.',
+      'Tạo video ngang tỷ lệ 16:9, chuyển động tự nhiên, nhân vật nói chuyện với khẩu hình khớp lời thoại, hình ảnh rõ nét, không tự ý thêm chữ hoặc phụ đề.',
+      scriptText.trim() ? `Kịch bản tiếng Việt:\n${scriptText.trim()}` : 'Tạo chuyển động nhân vật tự nhiên, không thêm lời thoại.'
+    ].join('\n\n');
+
+    window.open('https://www.meta.ai/', '_blank', 'noopener,noreferrer');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(prompt)
+        .then(() => setHint('Đã mở Meta AI và sao chép hướng dẫn cùng kịch bản. Hãy dán vào Meta AI rồi tải ảnh nhân vật lên.'))
+        .catch(() => setHint('Đã mở Meta AI. Hãy sao chép kịch bản và dán vào Meta AI, sau đó tải ảnh nhân vật lên.'));
+    } else {
+      setHint('Đã mở Meta AI. Hãy sao chép kịch bản và dán vào Meta AI, sau đó tải ảnh nhân vật lên.');
+    }
+  };
 
   const selected = characters.find((item) => item.id === selectedId) || characters[0];
   charactersRef.current = characters;
@@ -316,6 +338,37 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
 
   return (
     <section className="space-y-5">
+      <div className="rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 space-y-3">
+        <div>
+          <h3 className="text-base font-bold text-white">Viết kịch bản và tạo lời thoại</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">Nhập mỗi lượt nói trên một dòng theo mẫu: Tên nhân vật: lời thoại. Dòng đầu dùng giọng nhân vật bên trái, dòng thứ hai dùng giọng nhân vật bên phải; các lượt sau tự luân phiên theo tên đã nhập.</p>
+        </div>
+        <textarea
+          value={scriptText}
+          onChange={(event) => setScriptText(event.target.value)}
+          rows={6}
+          placeholder={'Người dẫn: Xin chào các bạn!\nHọc sinh: Chúng mình cùng bắt đầu nhé!'}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:border-sky-500"
+        />
+        <button
+          type="button"
+          onClick={() => onGenerateScript(scriptText)}
+          disabled={isGenerating || !scriptText.trim()}
+          className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isGenerating ? 'Đang tạo lời thoại…' : 'Tạo lời thoại bằng AI'}
+        </button>
+        <button
+          type="button"
+          onClick={openMetaAI}
+          className="ml-2 inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2.5 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/25"
+        >
+          <ExternalLink className="h-4 w-4" /> Mở Meta AI tạo video
+        </button>
+        <p className="mt-2 text-[11px] text-indigo-200/80">Mở Meta AI ở trang riêng và tự động sao chép hướng dẫn cùng kịch bản. Bạn tải ảnh nhân vật lên Meta AI rồi dán nội dung để tạo video.</p>
+        <p className="text-[11px] text-slate-500">Sau khi tạo thành công, âm thanh sẽ tự đưa vào video. Chế độ giọng trình duyệt chỉ phát trực tiếp, không tạo file âm thanh để ghép video.</p>
+      </div>
+
       <div className="rounded-2xl border border-rose-500/30 bg-gradient-to-r from-slate-900 to-slate-900/70 p-5">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-rose-500/15 p-3 text-rose-300"><Film className="h-6 w-6" /></div>
@@ -334,7 +387,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
         <p className="mt-3 text-xs text-slate-400">Âm thanh có thể lấy từ bản MP3 vừa tạo hoặc tải file riêng. Ảnh được xử lý ngay trên thiết bị.</p>
       </div>
 
-      {error && <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
+      {(generationError || error) && <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">{generationError || error}</div>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,.7fr)]">
         <div className="space-y-3">
@@ -344,6 +397,7 @@ export const TalkingVideoStudio: React.FC<Props> = ({ generatedAudioUrl, generat
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3">
             <div className="min-w-0"><p className="text-sm font-semibold text-white">Âm thanh</p><p className="truncate text-xs text-slate-400">{audioName || 'Chưa chọn âm thanh'}</p></div>
             <button onClick={togglePlayback} disabled={!audioUrl || isExporting} className="inline-flex items-center gap-2 rounded-lg bg-slate-700 px-3 py-2 text-sm text-white disabled:opacity-40">{isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{isPlaying ? 'Tạm dừng' : 'Nghe thử'}</button>
+            {audioUrl && <a href={audioUrl} download="voicebloom-loi-thoai.wav" className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><Download className="h-4 w-4" />Tải âm thanh</a>}
             <audio ref={audioRef} src={audioUrl || undefined} onEnded={() => setIsPlaying(false)} className="hidden" />
           </div>
           {generatedText && <p className="rounded-xl bg-slate-900/70 p-3 text-xs leading-relaxed text-slate-400">Lời thoại: {generatedText.slice(0, 320)}{generatedText.length > 320 ? '…' : ''}</p>}

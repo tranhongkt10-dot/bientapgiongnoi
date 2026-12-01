@@ -11,6 +11,7 @@ import {
   speakSingleText,
   speakDialogueLines,
   stopAnyActiveSpeech,
+  waitForVietnameseVoice,
 } from './utils/speechFallback';
 import {
   Sparkles,
@@ -84,7 +85,14 @@ export default function App() {
   const [history, setHistory] = useState<GeneratedAudio[]>(() => {
     try {
       const saved = localStorage.getItem('voicebloom_tts_history');
-      return saved ? JSON.parse(saved) : [];
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      // Remove entries created by the experimental Chrome-tab recorder, which
+      // could contain silent WAV files and should not remain downloadable.
+      return parsed.filter((item) =>
+        !String(item?.style || '').includes('Giọng Chrome đã ghi âm')
+      );
     } catch {
       return [];
     }
@@ -99,7 +107,11 @@ export default function App() {
   }, [history]);
 
   // Speech fallback trigger handler for audio player sync
-  const handlePlaySpeechFallback = () => {
+  const handlePlaySpeechFallback = async () => {
+    if (!(await waitForVietnameseVoice())) {
+      setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom đã chặn giọng nước ngoài để tránh đọc sai ngôn ngữ. Hãy cài giọng tiếng Việt trong cài đặt giọng nói của Windows rồi thử lại.');
+      return;
+    }
     if (activeTab === 'single') {
       const voiceObj =
         AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
@@ -120,15 +132,16 @@ export default function App() {
       AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
     const displayName = `${voiceObj.name} - ${voiceObj.regionName}`;
 
-    // Browser speech is for immediate listening only; it is not a downloadable audio file.
+    // Browser fallback is for live listening only. Browser speech cannot reliably
+    // be exported as a WAV file, so never create a silent or misleading download.
     if (ttsEngine === 'browser') {
       setCurrentAudioUrl(null);
       setCurrentSnippet(singleText.trim());
       setCurrentVoiceName(displayName);
-      setCurrentStyle(`${voiceObj.regionName} • Giọng đọc trực tiếp trên trình duyệt`);
+      setCurrentStyle('Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị');
       setIsFallbackActive(true);
-      setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
-      speakSingleText(singleText.trim(), voiceObj);
+      setQuotaNotice('Giọng Dự Phòng chỉ phát trực tiếp, không tạo tệp âm thanh để tải xuống. Giọng hệ thống có thể không trùng giới tính hoặc vùng miền bạn chọn.');
+      setError('Không thể xuất file âm thanh bằng Giọng Dự Phòng trên trình duyệt. Để tạo file có tiếng và tải về, cần dùng Gemini TTS sau khi khắc phục lỗi API key.');
       setIsGenerating(false);
       return;
     }
@@ -205,31 +218,63 @@ export default function App() {
     }
   };
 
-  // Generate Dual Speaker Dialogue TTS
-  const handleGenerateDialogue = async () => {
-    if (dialogue.length === 0) return;
+  // Generate Dual Speaker Dialogue TTS. Video mode can pass a script directly.
+  const handleGenerateDialogue = async (scriptText?: string) => {
+    const linesToGenerate: DialogueLine[] = scriptText?.trim()
+      ? (() => {
+          const rawLines = scriptText.split(/\r?\n|\s\|\s/).map((line) => line.trim()).filter(Boolean);
+          const parsed = rawLines.map((line, index) => {
+            const match = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
+            return {
+              speaker: match?.[1]?.trim() || (index % 2 === 0 ? speaker1Name : speaker2Name),
+              text: (match?.[2] || line).trim(),
+            };
+          });
+          const speakerOrder = Array.from(new Set(parsed.map((line) => line.speaker)));
+          return parsed.map((line, index) => ({
+            id: `video-dialogue-${index}-${Date.now()}`,
+            speaker: line.speaker,
+            text: line.text,
+            style: 'Giọng nói tự nhiên, rõ ràng, thân thiện',
+            voiceName: speakerOrder.indexOf(line.speaker) === 0 ? speaker1Voice : speaker2Voice,
+          }));
+        })()
+      : dialogue;
+    if (linesToGenerate.length === 0) {
+      setError('Hãy nhập kịch bản, mỗi lượt thoại một dòng theo dạng Tên nhân vật: lời thoại.');
+      return;
+    }
+    setDialogue(linesToGenerate);
     setIsGenerating(true);
     setError(null);
     stopAnyActiveSpeech();
 
-    const preview = dialogue.map((d) => `${d.speaker}: ${d.text}`).join(' | ');
+    const preview = linesToGenerate.map((d) => `${d.speaker}: ${d.text}`).join(' | ');
     const spk1Obj = AVAILABLE_VOICES.find(
       (v) => v.id === speaker1Voice || v.voiceName === speaker1Voice
     );
     const spk2Obj = AVAILABLE_VOICES.find(
       (v) => v.id === speaker2Voice || v.voiceName === speaker2Voice
     );
-    const compositeName = `${speaker1Name} (${spk1Obj?.regionName || 'Bắc'}) & ${speaker2Name} (${spk2Obj?.regionName || 'Nam'})`;
+    const uniqueSpeakers = Array.from(new Set(linesToGenerate.map((line) => line.speaker)));
+    const isSingleVideoSpeaker = Boolean(scriptText?.trim()) && uniqueSpeakers.length === 1;
+    const singleVideoVoice = AVAILABLE_VOICES.find(
+      (v) => v.id === linesToGenerate[0]?.voiceName || v.voiceName === linesToGenerate[0]?.voiceName
+    ) || spk1Obj || AVAILABLE_VOICES[0];
+    const compositeName = isSingleVideoSpeaker
+      ? `${uniqueSpeakers[0]} (${singleVideoVoice.regionName})`
+      : `${speaker1Name} (${spk1Obj?.regionName || 'Bắc'}) & ${speaker2Name} (${spk2Obj?.regionName || 'Nam'})`;
 
-    // Browser speech is for immediate listening only; it is not a downloadable audio file.
+    // Browser fallback is live speech only; do not offer a WAV export because
+    // tab capture is not reliable on all devices and previously produced silent files.
     if (ttsEngine === 'browser') {
       setCurrentAudioUrl(null);
       setCurrentSnippet(preview);
       setCurrentVoiceName(compositeName);
-      setCurrentStyle('Đối thoại phát trực tiếp trên trình duyệt');
+      setCurrentStyle('Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị');
       setIsFallbackActive(true);
-      setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
-      speakDialogueLines(dialogue);
+      setQuotaNotice('Giọng Dự Phòng chỉ phát trực tiếp, không tạo tệp âm thanh để tải xuống. Các lượt thoại có thể dùng cùng một giọng hệ thống.');
+      setError('Không thể xuất file đối thoại bằng Giọng Dự Phòng trên trình duyệt. Để tạo file có tiếng và phân biệt giọng, cần dùng Gemini TTS sau khi khắc phục lỗi API key.');
       setIsGenerating(false);
       return;
     }
@@ -239,21 +284,29 @@ export default function App() {
       const res = await fetch(apiUrl('/api/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'dialogue',
-          dialogue: dialogue.map((line) => {
-            const vObj = AVAILABLE_VOICES.find(
-              (v) => v.id === line.voiceName || v.voiceName === line.voiceName
-            );
-            return {
-              speaker: line.speaker,
-              text: line.text,
-              style: line.style,
-              voiceName: vObj?.voiceName || 'Kore',
-              accentInstruction: vObj?.accentInstruction,
-            };
-          }),
-        }),
+        body: JSON.stringify(isSingleVideoSpeaker
+          ? {
+              mode: 'single',
+              text: linesToGenerate.map((line) => line.text).join(' '),
+              voiceName: singleVideoVoice.voiceName || 'Kore',
+              accentInstruction: singleVideoVoice.accentInstruction,
+              style: 'Giọng nói tự nhiên, rõ ràng, thân thiện',
+            }
+          : {
+              mode: 'dialogue',
+              dialogue: linesToGenerate.map((line) => {
+                const vObj = AVAILABLE_VOICES.find(
+                  (v) => v.id === line.voiceName || v.voiceName === line.voiceName
+                );
+                return {
+                  speaker: line.speaker,
+                  text: line.text,
+                  style: line.style,
+                  voiceName: vObj?.voiceName || 'Kore',
+                  accentInstruction: vObj?.accentInstruction,
+                };
+              }),
+            }),
       });
 
       const data = await res.json();
@@ -271,7 +324,7 @@ export default function App() {
         setCurrentAudioUrl(audioUrl);
         setCurrentSnippet(preview);
         setCurrentVoiceName(compositeName);
-        setCurrentStyle('Kịch bản đối thoại vùng miền');
+        setCurrentStyle(isSingleVideoSpeaker ? 'Kịch bản một người đọc' : 'Kịch bản đối thoại vùng miền');
 
         const isQuotaFallback = !!(data.quotaExceeded || data.isFallback);
         setIsFallbackActive(isQuotaFallback);
@@ -293,13 +346,14 @@ export default function App() {
           dialoguePreview: preview,
           audioUrl: audioUrl,
           voiceName: compositeName,
-          style: isQuotaFallback ? 'Đối thoại 2 người (Giọng Dự Phòng)' : 'Đối thoại 2 người',
-          mode: 'dialogue',
-          regionName: 'Đa vùng miền',
+          style: isQuotaFallback ? 'Giọng Dự Phòng' : (isSingleVideoSpeaker ? 'Kịch bản một người đọc' : 'Đối thoại 2 người'),
+          mode: isSingleVideoSpeaker ? 'single' : 'dialogue',
+          regionName: isSingleVideoSpeaker ? singleVideoVoice.regionName : 'Đa vùng miền',
         };
         setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
       } else {
-        throw new Error(data.error || 'Không thể tạo âm thanh đối thoại');
+        const serverMessage = [data.error, data.details].filter(Boolean).join(' — ');
+        throw new Error(serverMessage || 'Không thể tạo âm thanh đối thoại');
       }
     } catch (err: any) {
       setError(err?.message || 'Không kết nối được máy chủ tạo giọng. Hãy kiểm tra địa chỉ API và API key.');
@@ -405,7 +459,7 @@ export default function App() {
                     ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
-                title="Web Speech Engine (Không giới hạn lượt dùng, miễn phí 100%)"
+                title="Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên máy; không xuất file WAV và không bảo đảm đổi được nam/nữ hoặc vùng miền."
               >
                 <Volume2 className="h-3 w-3" />
                 <span>Giọng Dự Phòng</span>
@@ -545,6 +599,7 @@ export default function App() {
                 onGenerate={handleGenerateSingle}
                 isGenerating={isGenerating}
                 error={error}
+                ttsEngine={ttsEngine}
               />
             ) : activeTab === 'dialogue' ? (
               <DialogueStudio
@@ -561,9 +616,10 @@ export default function App() {
                 onGenerate={handleGenerateDialogue}
                 isGenerating={isGenerating}
                 error={error}
+                ttsEngine={ttsEngine}
               />
             ) : (
-              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} />
+              <TalkingVideoStudio generatedAudioUrl={currentAudioUrl} generatedText={currentSnippet} onGenerateScript={handleGenerateDialogue} isGenerating={isGenerating} error={error} />
             )}
           </div>
 

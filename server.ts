@@ -13,12 +13,15 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const frontendOrigin = process.env.FRONTEND_ORIGIN || 'https://tranhongkt10-dot.github.io';
+const frontendOrigins = (process.env.FRONTEND_ORIGIN || 'https://tranhongkt10-dot.github.io,https://voicebloom-test.onrender.com')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
 
-// Allow the GitHub Pages frontend to call this separately hosted API.
+// Allow both the production GitHub Pages site and the isolated Render test site.
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (frontendOrigin === '*' || origin === frontendOrigin)) {
+  if (origin && (frontendOrigins.includes('*') || frontendOrigins.includes(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
@@ -78,6 +81,46 @@ function getAI() {
     },
   });
 }
+
+// Temporary PR-preview diagnostic: test the configured key directly against
+// the native Gemini REST API using x-goog-api-key only. Never return the key.
+app.get('/api/diagnostics/gemini-auth', async (_req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return res.status(500).json({ ok: false, reason: 'GEMINI_API_KEY_MISSING' });
+  }
+
+  try {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      // Prevent the diagnostic page from hanging indefinitely if Google's API
+      // is unreachable or does not respond from the preview instance.
+      signal: AbortSignal.timeout(12000),
+    });
+    const payload: any = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = payload?.error?.details?.find((item: any) => item?.['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo');
+      return res.status(200).json({
+        ok: false,
+        httpStatus: response.status,
+        code: payload?.error?.code ?? response.status,
+        status: payload?.error?.status ?? 'UNKNOWN',
+        reason: detail?.reason ?? null,
+        service: detail?.metadata?.service ?? null,
+        method: detail?.metadata?.method ?? null,
+        message: String(payload?.error?.message ?? 'Gemini authentication test failed').slice(0, 220),
+      });
+    }
+    return res.json({ ok: true, httpStatus: response.status, test: 'direct-x-goog-api-key' });
+  } catch (error: any) {
+    return res.status(200).json({
+      ok: false,
+      reason: 'NETWORK_ERROR',
+      message: String(error?.message ?? error).slice(0, 180),
+    });
+  }
+});
 
 // Helper to generate a clean, harmonic fallback WAV buffer (24kHz Mono 16-bit PCM)
 function createFallbackWav(durationSeconds = 4, sampleRate = 24000): Buffer {
@@ -345,10 +388,19 @@ app.post('/api/tts', async (req, res) => {
       error?.message?.includes('quota') ||
       error?.message?.includes('RESOURCE_EXHAUSTED');
 
+    const rawDetails = String(error?.message || error || 'Unknown Gemini TTS error');
+    // Return a sanitized diagnostic so the UI can distinguish missing key,
+    // invalid model, quota, and network errors without exposing credentials.
+    const safeDetails = rawDetails
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[API KEY REDACTED]')
+      .replace(/Bearer\\s+[^\\s]+/gi, 'Bearer [REDACTED]')
+      .slice(0, 280);
+
     return res.status(isQuota ? 429 : 503).json({
       error: isQuota
         ? 'Gemini TTS đã hết hạn mức hiện tại. Vui lòng thử lại sau hoặc kiểm tra hạn mức API.'
-        : 'Không thể tạo giọng nói từ Gemini. Vui lòng kiểm tra API key, model và kết nối máy chủ.',
+        : 'Gemini TTS gặp lỗi khi xử lý yêu cầu.',
+      details: safeDetails,
       quotaExceeded: isQuota,
       isFallback: true,
     });
