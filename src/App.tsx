@@ -85,7 +85,14 @@ export default function App() {
   const [history, setHistory] = useState<GeneratedAudio[]>(() => {
     try {
       const saved = localStorage.getItem('voicebloom_tts_history');
-      return saved ? JSON.parse(saved) : [];
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      // Remove entries created by the experimental Chrome-tab recorder, which
+      // could contain silent WAV files and should not remain downloadable.
+      return parsed.filter((item) =>
+        !String(item?.style || '').includes('Giọng Chrome đã ghi âm')
+      );
     } catch {
       return [];
     }
