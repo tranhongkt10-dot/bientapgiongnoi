@@ -542,9 +542,15 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
               <h3 className="text-sm font-semibold text-slate-200">
                 Thư Viện Giọng Đọc Đa Dạng ({AVAILABLE_VOICES.length} Giọng Đọc)
               </h3>
-              <p className="text-xs text-slate-400">
-                <strong>MC, Biên tập viên, Người kể chuyện, Người dẫn chuyện, Giọng Trẻ em</strong> &bull; Bấm <strong>"Nghe thử"</strong> để nghe mẫu giọng tức thì
-              </p>
+              {ttsEngine === 'browser' ? (
+                <p className="text-xs text-amber-300">
+                  Giọng Dự Phòng chỉ dùng giọng tiếng Việt có sẵn trên máy; lựa chọn nam/nữ, trẻ em và vùng miền không làm thay đổi giọng thật. Chỉ dùng để nghe trực tiếp.
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  <strong>MC, Biên tập viên, Người kể chuyện, Người dẫn chuyện, Giọng Trẻ em</strong> &bull; Bấm <strong>"Nghe thử"</strong> để nghe mẫu giọng AI
+                </p>
+              )}
             </div>
           </div>
 
