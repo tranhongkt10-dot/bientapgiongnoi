@@ -12,6 +12,7 @@ import {
   speakDialogueLines,
   stopAnyActiveSpeech,
   waitForVietnameseVoice,
+  recordSpeechToWav,
 } from './utils/speechFallback';
 import {
   Sparkles,
@@ -125,23 +126,66 @@ export default function App() {
       AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
     const displayName = `${voiceObj.name} - ${voiceObj.regionName}`;
 
-    // Browser speech is for immediate listening only; it is not a downloadable audio file.
+    // Browser fallback: capture this tab's audio and encode the spoken result as WAV.
     if (ttsEngine === 'browser') {
-      if (!(await waitForVietnameseVoice())) {
-        setError('Thiết bị chưa có giọng đọc tiếng Việt. VoiceBloom không dùng giọng tiếng Anh thay thế. Hãy cài giọng tiếng Việt trong Windows: Settings > Time & language > Speech, sau đó tải lại trang.');
-        setQuotaNotice('Giọng dự phòng chỉ hoạt động khi máy tính có sẵn giọng đọc tiếng Việt. Hiện chưa tìm thấy giọng vi-VN trên thiết bị.');
+      let displayStream: MediaStream | null = null;
+      try {
+        if (!navigator.mediaDevices?.getDisplayMedia) {
+          throw new Error('Chrome chưa hỗ trợ ghi âm âm thanh tab. Hãy cập nhật Chrome rồi thử lại.');
+        }
+
+        // Must be invoked directly from the Generate button gesture, before any await.
+        const captureRequest = navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: true,
+          preferCurrentTab: true,
+        } as any);
+        displayStream = await captureRequest;
+
+        if (!(await waitForVietnameseVoice())) {
+          displayStream.getTracks().forEach((track) => track.stop());
+          displayStream = null;
+          throw new Error('Chưa tìm thấy giọng tiếng Việt trên máy tính. Hãy kiểm tra giọng Microsoft An (vi-VN) trong Windows rồi thử lại.');
+        }
+
+        setCurrentAudioUrl(null);
+        setCurrentSnippet(singleText.trim());
+        setCurrentVoiceName(displayName);
+        setCurrentStyle(`${voiceObj.regionName} • Giọng tiếng Việt ghi âm từ Chrome`);
+
+        const wavBlob = await recordSpeechToWav(
+          displayStream,
+          (onEnd) => speakSingleText(singleText.trim(), voiceObj, undefined, onEnd)
+        );
+        displayStream = null; // The recorder helper stops every display track.
+        const audioUrl = URL.createObjectURL(wavBlob);
+
+        setCurrentAudioUrl(audioUrl);
         setIsFallbackActive(false);
+        setQuotaNotice('Đã ghi âm giọng đọc tiếng Việt thành file WAV. Bạn có thể nghe lại và tải file về máy.');
+        const newEntry: GeneratedAudio = {
+          id: `tts-${Date.now()}`,
+          timestamp: Date.now(),
+          text: singleText.trim(),
+          audioUrl,
+          voiceName: displayName,
+          style: `${voiceObj.regionName} (Giọng Chrome đã ghi âm)`,
+          mode: 'single',
+          regionName: voiceObj.regionName,
+        };
+        setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
+      } catch (err: any) {
+        displayStream?.getTracks().forEach((track) => track.stop());
+        setCurrentAudioUrl(null);
+        setCurrentSnippet(singleText.trim());
+        setCurrentVoiceName(displayName);
+        setCurrentStyle('Chưa tạo được file WAV từ giọng dự phòng');
+        setIsFallbackActive(true);
+        setError(err?.message || 'Không ghi âm được tiếng từ tab Chrome. Hãy thử lại và bật chia sẻ âm thanh tab.');
+        setQuotaNotice('Để tạo file WAV, hãy chọn tab VoiceBloom trong hộp thoại chia sẻ và bật “Chia sẻ âm thanh tab”.');
+      } finally {
         setIsGenerating(false);
-        return;
       }
-      setCurrentAudioUrl(null);
-      setCurrentSnippet(singleText.trim());
-      setCurrentVoiceName(displayName);
-      setCurrentStyle(`${voiceObj.regionName} • Giọng đọc trực tiếp trên trình duyệt`);
-      setIsFallbackActive(true);
-      setQuotaNotice('Chế độ miễn phí của trình duyệt chỉ phát giọng trực tiếp; muốn tải file WAV/MP3, hãy dùng Gemini TTS khi máy chủ đã kết nối.');
-      speakSingleText(singleText.trim(), voiceObj);
-      setIsGenerating(false);
       return;
     }
 
