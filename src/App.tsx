@@ -12,7 +12,6 @@ import {
   speakDialogueLines,
   stopAnyActiveSpeech,
   waitForVietnameseVoice,
-  recordSpeechToWav,
 } from './utils/speechFallback';
 import {
   Sparkles,
@@ -126,66 +125,17 @@ export default function App() {
       AVAILABLE_VOICES.find((v) => v.id === selectedVoice) || AVAILABLE_VOICES[0];
     const displayName = `${voiceObj.name} - ${voiceObj.regionName}`;
 
-    // Browser fallback: capture this tab's audio and encode the spoken result as WAV.
+    // Browser fallback is for live listening only. Browser speech cannot reliably
+    // be exported as a WAV file, so never create a silent or misleading download.
     if (ttsEngine === 'browser') {
-      let displayStream: MediaStream | null = null;
-      try {
-        if (!navigator.mediaDevices?.getDisplayMedia) {
-          throw new Error('Chrome chưa hỗ trợ ghi âm âm thanh tab. Hãy cập nhật Chrome rồi thử lại.');
-        }
-
-        // Must be invoked directly from the Generate button gesture, before any await.
-        const captureRequest = navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: true,
-          preferCurrentTab: true,
-        } as any);
-        displayStream = await captureRequest;
-
-        if (!(await waitForVietnameseVoice())) {
-          displayStream.getTracks().forEach((track) => track.stop());
-          displayStream = null;
-          throw new Error('Chưa tìm thấy giọng tiếng Việt trên máy tính. Hãy kiểm tra giọng Microsoft An (vi-VN) trong Windows rồi thử lại.');
-        }
-
-        setCurrentAudioUrl(null);
-        setCurrentSnippet(singleText.trim());
-        setCurrentVoiceName(displayName);
-        setCurrentStyle(`${voiceObj.regionName} • Giọng tiếng Việt ghi âm từ Chrome`);
-
-        const wavBlob = await recordSpeechToWav(
-          displayStream,
-          (onEnd) => speakSingleText(singleText.trim(), voiceObj, undefined, onEnd)
-        );
-        displayStream = null; // The recorder helper stops every display track.
-        const audioUrl = URL.createObjectURL(wavBlob);
-
-        setCurrentAudioUrl(audioUrl);
-        setIsFallbackActive(false);
-        setQuotaNotice('Đã ghi âm giọng đọc tiếng Việt thành file WAV. Bạn có thể nghe lại và tải file về máy.');
-        const newEntry: GeneratedAudio = {
-          id: `tts-${Date.now()}`,
-          timestamp: Date.now(),
-          text: singleText.trim(),
-          audioUrl,
-          voiceName: displayName,
-          style: `${voiceObj.regionName} (Giọng Chrome đã ghi âm)`,
-          mode: 'single',
-          regionName: voiceObj.regionName,
-        };
-        setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
-      } catch (err: any) {
-        displayStream?.getTracks().forEach((track) => track.stop());
-        setCurrentAudioUrl(null);
-        setCurrentSnippet(singleText.trim());
-        setCurrentVoiceName(displayName);
-        setCurrentStyle('Chưa tạo được file WAV từ giọng dự phòng');
-        setIsFallbackActive(true);
-        setError(err?.message || 'Không ghi âm được tiếng từ tab Chrome. Hãy thử lại và bật chia sẻ âm thanh tab.');
-        setQuotaNotice('Để tạo file WAV, hãy chọn tab VoiceBloom trong hộp thoại chia sẻ và bật “Chia sẻ âm thanh tab”.');
-      } finally {
-        setIsGenerating(false);
-      }
+      setCurrentAudioUrl(null);
+      setCurrentSnippet(singleText.trim());
+      setCurrentVoiceName(displayName);
+      setCurrentStyle('Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị');
+      setIsFallbackActive(true);
+      setQuotaNotice('Giọng Dự Phòng chỉ phát trực tiếp, không tạo tệp âm thanh để tải xuống. Giọng hệ thống có thể không trùng giới tính hoặc vùng miền bạn chọn.');
+      setError('Không thể xuất file âm thanh bằng Giọng Dự Phòng trên trình duyệt. Để tạo file có tiếng và tải về, cần dùng Gemini TTS sau khi khắc phục lỗi API key.');
+      setIsGenerating(false);
       return;
     }
 
@@ -308,66 +258,17 @@ export default function App() {
       ? `${uniqueSpeakers[0]} (${singleVideoVoice.regionName})`
       : `${speaker1Name} (${spk1Obj?.regionName || 'Bắc'}) & ${speaker2Name} (${spk2Obj?.regionName || 'Nam'})`;
 
-    // Browser fallback: record the spoken dialogue from this tab and create a WAV file.
+    // Browser fallback is live speech only; do not offer a WAV export because
+    // tab capture is not reliable on all devices and previously produced silent files.
     if (ttsEngine === 'browser') {
-      let displayStream: MediaStream | null = null;
-      try {
-        if (!navigator.mediaDevices?.getDisplayMedia) {
-          throw new Error('Chrome chưa hỗ trợ ghi âm âm thanh tab. Hãy cập nhật Chrome rồi thử lại.');
-        }
-        // Must be invoked directly from the Generate button gesture, before any await.
-        const captureRequest = navigator.mediaDevices.getDisplayMedia({
-          video: true,
-          audio: true,
-          preferCurrentTab: true,
-        } as any);
-        displayStream = await captureRequest;
-
-        if (!(await waitForVietnameseVoice())) {
-          displayStream.getTracks().forEach((track) => track.stop());
-          displayStream = null;
-          throw new Error('Chưa tìm thấy giọng tiếng Việt trên máy tính. Hãy kiểm tra giọng Microsoft An (vi-VN) trong Windows rồi thử lại.');
-        }
-
-        setCurrentAudioUrl(null);
-        setCurrentSnippet(preview);
-        setCurrentVoiceName(compositeName);
-        setCurrentStyle('Đối thoại tiếng Việt ghi âm từ Chrome');
-
-        const wavBlob = await recordSpeechToWav(
-          displayStream,
-          (onEnd) => speakDialogueLines(linesToGenerate, undefined, onEnd)
-        );
-        displayStream = null; // The recorder helper stops every display track.
-        const audioUrl = URL.createObjectURL(wavBlob);
-
-        setCurrentAudioUrl(audioUrl);
-        setIsFallbackActive(false);
-        setQuotaNotice('Đã ghi âm lời thoại tiếng Việt thành file WAV. Bạn có thể nghe lại và tải file về máy.');
-        const newEntry: GeneratedAudio = {
-          id: `tts-${Date.now()}`,
-          timestamp: Date.now(),
-          text: preview,
-          dialoguePreview: preview,
-          audioUrl,
-          voiceName: compositeName,
-          style: 'Giọng Chrome đã ghi âm',
-          mode: isSingleVideoSpeaker ? 'single' : 'dialogue',
-          regionName: isSingleVideoSpeaker ? singleVideoVoice.regionName : 'Đa vùng miền',
-        };
-        setHistory((prev) => [newEntry, ...prev.slice(0, 14)]);
-      } catch (err: any) {
-        displayStream?.getTracks().forEach((track) => track.stop());
-        setCurrentAudioUrl(null);
-        setCurrentSnippet(preview);
-        setCurrentVoiceName(compositeName);
-        setCurrentStyle('Chưa tạo được file WAV từ giọng dự phòng');
-        setIsFallbackActive(true);
-        setError(err?.message || 'Không ghi âm được tiếng từ tab Chrome. Hãy thử lại và bật chia sẻ âm thanh tab.');
-        setQuotaNotice('Để tạo file WAV, hãy chọn tab VoiceBloom trong hộp thoại chia sẻ và bật “Chia sẻ âm thanh tab”.');
-      } finally {
-        setIsGenerating(false);
-      }
+      setCurrentAudioUrl(null);
+      setCurrentSnippet(preview);
+      setCurrentVoiceName(compositeName);
+      setCurrentStyle('Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên thiết bị');
+      setIsFallbackActive(true);
+      setQuotaNotice('Giọng Dự Phòng chỉ phát trực tiếp, không tạo tệp âm thanh để tải xuống. Các lượt thoại có thể dùng cùng một giọng hệ thống.');
+      setError('Không thể xuất file đối thoại bằng Giọng Dự Phòng trên trình duyệt. Để tạo file có tiếng và phân biệt giọng, cần dùng Gemini TTS sau khi khắc phục lỗi API key.');
+      setIsGenerating(false);
       return;
     }
 
