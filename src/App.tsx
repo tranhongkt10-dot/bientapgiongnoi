@@ -452,7 +452,7 @@ export default function App() {
                     ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
-                title="Web Speech Engine (Không giới hạn lượt dùng, miễn phí 100%)"
+                title="Chỉ nghe trực tiếp bằng giọng tiếng Việt có sẵn trên máy; không xuất file WAV và không bảo đảm đổi được nam/nữ hoặc vùng miền."
               >
                 <Volume2 className="h-3 w-3" />
                 <span>Giọng Dự Phòng</span>
