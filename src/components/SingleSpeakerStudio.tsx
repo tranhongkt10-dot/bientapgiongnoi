@@ -116,6 +116,7 @@ export const SingleSpeakerStudio: React.FC<SingleSpeakerStudioProps> = ({
           previewText: voice.sampleText,
           style: voice.sampleStyle,
           accentInstruction: voice.accentInstruction,
+          isChild: voice.isChild === true || voice.role === 'kids',
         }),
       });
 

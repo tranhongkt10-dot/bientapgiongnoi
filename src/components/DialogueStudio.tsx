@@ -143,6 +143,7 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
           previewText: voiceObj?.sampleText || `Xin chào, tôi là ${voiceObj?.name || voiceId}.`,
           style: voiceObj?.sampleStyle,
           accentInstruction: voiceObj?.accentInstruction,
+          isChild: voiceObj?.isChild === true || voiceObj?.role === 'kids',
         }),
       });
 
