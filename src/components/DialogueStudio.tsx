@@ -83,8 +83,8 @@ export const DialogueStudio: React.FC<DialogueStudioProps> = ({
     utterance.lang = 'vi-VN';
 
     if (voice?.isChild || voice?.role === 'kids' || voice?.category === 'youth') {
-      utterance.pitch = 1.45;
-      utterance.rate = 1.08;
+      utterance.pitch = 1.2;
+      utterance.rate = 1.02;
     } else if (voice?.gender === 'male' && voice?.category === 'deep') {
       utterance.pitch = 0.8;
       utterance.rate = 0.95;

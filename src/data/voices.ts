@@ -1237,7 +1237,20 @@ export const AVAILABLE_VOICES: VoiceOption[] = [
     accentInstruction: 'Natural Southeast Southern Vietnamese cadence, gentle and intelligible, youthful and respectful',
   },
 
-];
+].map((voice) => {
+  if (!voice.isChild && voice.role !== 'kids') return voice;
+
+  // Guide Gemini toward a natural 9–11-year-old primary-school voice.
+  // This is prompt steering; the TTS model may not reproduce an exact age.
+  const childAgeDirection =
+    'Voice age: a real Vietnamese primary-school child, approximately 9 to 11 years old, not a teenager and not an adult imitating a child. Keep a naturally young, light, clear, slightly immature child timbre; age-appropriate resonance and articulation; spontaneous, relaxed phrasing with small natural variations. Do not force an excessively high pitch, squeaky tone, baby talk, or exaggerated cuteness. Preserve the selected regional Vietnamese accent and clear intelligibility.';
+
+  return {
+    ...voice,
+    sampleStyle: [voice.sampleStyle, childAgeDirection].filter(Boolean).join('. '),
+    accentInstruction: [voice.accentInstruction, childAgeDirection].filter(Boolean).join('. '),
+  };
+});
 
 export const STYLE_PRESETS = [
   {
